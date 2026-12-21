@@ -1,0 +1,21 @@
+# macOS & Python caches
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Redundant raw JSON snapshots (re-fetched automatically by scripts/fetch_eop_data.py)
+# NOTE: All 509 official original .xlsx files under raw/plans_2027/ ARE tracked and hosted on GitHub Pages!
+raw/all_cais_orgs.json
+raw/fetch_manifest.json
+raw/market_consultations_2026_h2.json
+raw/preliminary_notices/*.json
+raw/plans_2027/**/*.json
+
+# Large derived full-export files (>30-66 MB; regenerate anytime with build_database.py or export CSV from dashboard)
+data/procurements_2027.json
+data/procurements_2027.csv
+data/market_consultations_2026.json
+
+# Pages build staging dir
+_site/

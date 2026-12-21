@@ -1,0 +1,94 @@
+name: Update 2027 Procurement Data & Deploy GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    # Every Monday at 06:00 UTC (08:00 EET / 09:00 EEST Sofia time)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: "Fetch fresh 2027 plans from CAIS EOP before deploying"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-deploy"
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch latest 2027 plans, official Excel files, PINs & market consultations
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        run: |
+          python3 scripts/fetch_eop_data.py
+          python3 scripts/build_database.py
+
+      - name: Commit updated plans, Excel files, changelog & dashboard data
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_data)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add raw/plans_2027/ data/organizations.json data/summary_stats.json data/preliminary_notices.json data/market_consultations_2026.csv data/last_snapshot.json data/changelog.json data/last_commit_summary.txt dashboard/data.js
+          if git diff --cached --quiet; then
+            echo "No data changes detected."
+          else
+            MSG=$(cat data/last_commit_summary.txt 2>/dev/null || echo "chore(data): weekly CAIS EOP sync")
+            git commit -m "$MSG"
+            git push origin HEAD:main
+          fi
+
+      - name: Assemble GitHub Pages site artifact
+        run: |
+          rm -rf _site
+          mkdir -p _site/raw/plans_2027
+          cp dashboard/index.html dashboard/chart.umd.min.js dashboard/data.js _site/
+          # Copy all official .xlsx files preserving directory hierarchy for live Excel downloads
+          cd raw/plans_2027
+          find . -type f -name "*.xlsx" -exec sh -c '
+            for f; do
+              mkdir -p "../../_site/raw/plans_2027/$(dirname "$f")"
+              cp "$f" "../../_site/raw/plans_2027/$f"
+            done
+          ' sh {} +
+          cd ../..
+          touch _site/.nojekyll
+          du -sh _site
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    needs: refresh-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

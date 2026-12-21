@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Обществени поръчки 2027 — Интерактивен аналитичен дашборд (ЗОП чл. 230а &amp; чл. 23)</title>
+<script src="chart.umd.min.js"></script>
+<script src="data.js"></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-elev: #11192c;
+    --bg-card: #151f36;
+    --bg-card-hover: #1b2845;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --purple: #c084fc;
+    --cyan: #22d3ee;
+    --shadow: 0 10px 30px rgba(0,0,0,0.35);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+  body.light {
+    --bg: #f1f5f9;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f8fafc;
+    --border: rgba(15, 23, 42, 0.1);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+    --accent: #0284c7;
+    --accent-2: #4f46e5;
+    --green: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
+    --purple: #7c3aed;
+    --cyan: #0891b2;
+    --shadow: 0 4px 18px rgba(15,23,42,0.07);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    font-size: 14px; line-height: 1.45;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(11, 17, 32, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  body.light .topbar { background: rgba(255, 255, 255, 0.92); }
+  .topbar-inner {
+    max-width: 1640px; margin: 0 auto; padding: 12px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.35);
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Navigation Tabs */
+  .nav-wrap {
+    border-top: 1px solid var(--border);
+    background: var(--bg-elev);
+  }
+  .nav-tabs {
+    max-width: 1640px; margin: 0 auto; padding: 0 22px;
+    display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 11px 15px; border: none; background: transparent; color: var(--text-muted);
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    border-bottom: 2.5px solid transparent; transition: all .15s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .nav-tab:hover { color: var(--text); background: rgba(148,163,184,0.06); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-pill {
+    font-size: 11px; padding: 1px 7px; border-radius: 99px;
+    background: rgba(148,163,184,0.14); color: var(--text-muted); font-weight: 600;
+  }
+  .nav-tab.active .nav-pill { background: rgba(56,189,248,0.18); color: var(--accent); }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text);
+    padding: 7px 12px; border-radius: var(--radius-sm); font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--accent); }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+  .btn-primary:hover { filter: brightness(1.1); border-color: transparent; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--bg-card); border-color: var(--border-strong); }
+  .btn-back { border-color: rgba(56,189,248,0.45); color: var(--accent); }
+  .btn-back:hover:not(:disabled) { background: rgba(56,189,248,0.14); border-color: var(--accent); }
+
+  /* Active Filter Breadcrumbs Bar */
+  .crumbs-bar {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    padding: 9px 14px; margin-bottom: 14px; border-radius: 11px;
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  body.light .crumbs-bar { background: rgba(2, 132, 199, 0.06); border-color: rgba(2, 132, 199, 0.22); }
+  .crumb-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+  .crumb-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+    border-radius: 99px; font-size: 12px; font-weight: 600;
+    background: var(--bg-card); border: 1px solid var(--border-strong); color: var(--text);
+    cursor: pointer; transition: all .12s;
+  }
+  .crumb-chip:hover { border-color: var(--rose); color: var(--rose); }
+  .crumb-chip .cx { font-weight: 800; opacity: 0.75; }
+
+  /* Container */
+  .container { max-width: 1640px; margin: 0 auto; padding: 18px 22px 50px; }
+
+  /* Filter Panel */
+  .filter-panel {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 18px; box-shadow: var(--shadow);
+  }
+  .filter-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px;
+  }
+  .f-group { display: flex; flex-direction: column; gap: 4px; }
+  .f-group.wide { grid-column: span 2; }
+  @media (max-width: 720px) { .f-group.wide { grid-column: span 1; } }
+  .f-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .f-input, .f-select {
+    background: var(--bg-elev); border: 1px solid var(--border-strong); color: var(--text);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; outline: none; width: 100%;
+  }
+  .f-input:focus, .f-select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.18); }
+
+  .quick-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 10px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border);
+  }
+  .quick-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .q-pill {
+    padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--text-muted);
+    cursor: pointer; transition: all .15s;
+  }
+  .q-pill:hover { color: var(--text); border-color: var(--accent); }
+  .q-pill.active { background: rgba(56,189,248,0.18); border-color: var(--accent); color: var(--accent); }
+  .toggle-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+    border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--bg-elev); color: var(--text);
+    user-select: none;
+  }
+  .toggle-chip input { accent-color: var(--accent); margin: 0; }
+  .toggle-chip.active { border-color: var(--amber); background: rgba(251,191,36,0.14); color: var(--amber); }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 14px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 17px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--kpi-color, var(--accent));
+  }
+  .kpi-title { font-size: 11.5px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 24px; font-weight: 800; margin: 6px 0 3px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* Section Banner */
+  .banner {
+    border-radius: var(--radius); padding: 14px 18px; margin-bottom: 16px;
+    border: 1px solid var(--border); background: var(--bg-card);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .banner.it { border-left: 4px solid var(--accent); }
+  .banner.green { border-left: 4px solid var(--green); }
+  .banner.design { border-left: 4px solid var(--purple); }
+  .banner.zzki { border-left: 4px solid var(--rose); }
+  .banner h2 { margin: 0 0 3px; font-size: 16px; }
+  .banner p { margin: 0; font-size: 12.5px; color: var(--text-muted); max-width: 920px; }
+
+  /* Charts Grid */
+  .charts-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px;
+  }
+  .charts-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .charts-grid, .charts-grid.three { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .card-title { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .card-sub { font-size: 12px; color: var(--text-muted); }
+  .chart-box { position: relative; height: 340px; width: 100%; }
+  .chart-box.tall { height: 430px; }
+  .chart-box.short { height: 280px; }
+
+  /* Subcategory clickable cards */
+  .subcat-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px; margin-bottom: 16px;
+  }
+  .subcat-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+    padding: 12px 14px; cursor: pointer; transition: all .15s;
+  }
+  .subcat-card:hover { border-color: var(--accent); transform: translateY(-1px); background: var(--bg-card-hover); }
+  .subcat-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.22); }
+  .subcat-name { font-weight: 700; font-size: 13px; margin-bottom: 5px; }
+  .subcat-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+  .subcat-eur { font-weight: 700; color: var(--text); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  th {
+    background: var(--bg-elev); color: var(--text-muted); font-weight: 700; font-size: 11.5px;
+    text-transform: uppercase; letter-spacing: 0.03em; padding: 10px 11px;
+    text-align: left; border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--accent); }
+  td {
+    padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top;
+  }
+  tbody tr { transition: background .1s; cursor: pointer; }
+  tbody tr:hover { background: var(--bg-card-hover); }
+  .td-name { max-width: 440px; }
+  .td-title { font-weight: 600; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .td-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+  .td-eur { font-weight: 700; text-align: right; white-space: nowrap; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+  }
+  .b-blue { background: rgba(56,189,248,0.16); color: #38bdf8; }
+  .b-green { background: rgba(52,211,153,0.16); color: #34d399; }
+  .b-purple { background: rgba(192,132,252,0.16); color: #c084fc; }
+  .b-rose { background: rgba(251,113,133,0.16); color: #fb7185; }
+  .b-amber { background: rgba(251,191,36,0.16); color: #fbbf24; }
+  .b-slate { background: rgba(148,163,184,0.15); color: var(--text-muted); }
+  body.light .b-blue { color: #0369a1; }
+  body.light .b-green { color: #047857; }
+  body.light .b-purple { color: #6d28d9; }
+  body.light .b-rose { color: #be123c; }
+  body.light .b-amber { color: #b45309; }
+
+  .tags-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* Pagination */
+  .pager {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    gap: 10px; margin-top: 12px; font-size: 12.5px; color: var(--text-muted);
+  }
+  .pager-btns { display: flex; gap: 6px; align-items: center; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px);
+    z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 16px;
+    max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 22px 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+  .modal-head h3 { margin: 0; font-size: 17px; line-height: 1.35; }
+  .modal-close {
+    background: transparent; border: 1px solid var(--border-strong); color: var(--text-muted);
+    width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 18px; flex-shrink: 0;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--accent); }
+  .detail-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px;
+    padding: 14px; background: var(--bg-elev); border-radius: 10px; border: 1px solid var(--border);
+    margin: 12px 0;
+  }
+  @media (max-width: 640px) { .detail-grid { grid-template-columns: 1fr; } }
+  .detail-item .dl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .detail-item .dv { font-size: 13.5px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+  .hidden { display: none !important; }
+  .link-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 600; border: 1px solid var(--border-strong);
+    background: var(--bg-elev); color: var(--accent); white-space: nowrap;
+  }
+  .link-pill:hover { border-color: var(--accent); text-decoration: none; background: rgba(56,189,248,0.12); }
+  .link-pill.xlsx { color: var(--green); }
+  .link-pill.xlsx:hover { border-color: var(--green); background: rgba(52,211,153,0.12); }
+
+  /* Progress bar inside compliance table */
+  .prog-wrap { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+  .prog-track { flex: 1; height: 8px; border-radius: 99px; background: rgba(148,163,184,0.18); overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 99px; }
+  .miss-chip {
+    display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+    font-size: 11px; font-weight: 600; background: rgba(251,113,133,0.14); color: var(--rose);
+    border: 1px solid rgba(251,113,133,0.28); margin: 2px 3px 2px 0; text-decoration: none;
+  }
+  .miss-chip:hover { background: rgba(251,113,133,0.25); text-decoration: none; }
+  tfoot td { font-weight: 800; background: var(--bg-elev); border-top: 2px solid var(--border-strong); }
+
+  /* Zero-clutter inline changelog link & subtle footer */
+  .meta-link {
+    color: var(--accent); cursor: pointer; font-weight: 600;
+    border-bottom: 1px dashed rgba(56,189,248,0.5); padding-bottom: 1px;
+  }
+  .meta-link:hover { text-decoration: none; border-bottom-style: solid; }
+  .meta-delta {
+    color: var(--green); font-weight: 700; margin-left: 3px;
+  }
+  .site-footer {
+    max-width: 1640px; margin: 12px auto 0; padding: 16px 22px 28px;
+    border-top: 1px solid var(--border); color: var(--text-dim); font-size: 12px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+  }
+  .cl-entry {
+    border: 1px solid var(--border); background: var(--bg-elev); border-radius: 10px;
+    padding: 13px 15px; margin-bottom: 12px;
+  }
+  .cl-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .cl-date { font-weight: 800; font-size: 13.5px; }
+  .cl-sec { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .cl-sec-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .cl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+  .cl-item { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .cl-org-link { color: var(--accent); cursor: pointer; font-weight: 600; }
+  .cl-org-link:hover { text-decoration: underline; }
+
+  /* Bar fallback for inline mini bars */
+  .mini-bar-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .mini-bar-row { display: grid; grid-template-columns: 180px 1fr 110px; align-items: center; gap: 10px; font-size: 12px; }
+  .mini-bar-track { height: 10px; background: rgba(148,163,184,0.14); border-radius: 99px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">27</div>
+      <div>
+        <h1>Обществени поръчки 2027 — Аналитичен дашборд</h1>
+        <div class="sub" id="metaSubtitle">Индикативни план-графици по чл. 230а ЗОП и ОПИ по чл. 23 ЗОП • ЦАИС ЕОП</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-sm btn-back" id="btnBack" disabled title="Върни се едно ниво назад (Alt + ←)">← Назад</button>
+      <button class="btn btn-sm" id="btnResetAll" title="Изчисти всички филтри">↺ Изчисти филтрите</button>
+      <button class="btn btn-sm" id="btnExportCsv" title="Свали текущата филтрирана извадка като CSV за Excel">⬇ Експорт CSV</button>
+      <button class="btn btn-sm" id="btnTheme" title="Смяна на светла/тъмна тема">☀ Тема</button>
+    </div>
+  </div>
+  <div class="nav-wrap">
+    <nav class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-tab="overview">📊 Общ преглед <span class="nav-pill num" id="pillOverview">0</span></button>
+      <button class="nav-tab" data-tab="it">💻 ИТ и дигитализация <span class="nav-pill num" id="pillIt">0</span></button>
+      <button class="nav-tab" data-tab="green">🌿 Зелено строителство <span class="nav-pill num" id="pillGreen">0</span></button>
+      <button class="nav-tab" data-tab="design">📐 Проектиране и архитектура <span class="nav-pill num" id="pillDesign">0</span></button>
+      <button class="nav-tab" data-tab="zzki">🛡️ ЗЗКИ и сигурност <span class="nav-pill num" id="pillZzki">0</span></button>
+      <button class="nav-tab" data-tab="compliance">📋 Отчетност (чл. 230а) <span class="nav-pill num" id="pillCompliance">0</span></button>
+      <button class="nav-tab" data-tab="orgs">🏛️ Организации и Excel файлове <span class="nav-pill num" id="pillOrgs">0</span></button>
+      <button class="nav-tab" data-tab="pins">📣 Обявления по чл. 23 (ОПИ/eForms) <span class="nav-pill num" id="pillPins">0</span></button>
+      <button class="nav-tab" data-tab="mc">🔍 Пазарни консултации (чл. 44) <span class="nav-pill num" id="pillMc">0</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- GLOBAL FILTER PANEL (shown on procurement tabs) -->
+  <section class="filter-panel" id="filterPanel">
+    <div class="filter-grid">
+      <div class="f-group wide">
+        <label class="f-label">Търсене (предмет, CPV, организация, описание, таг)</label>
+        <input type="text" id="fSearch" class="f-input" placeholder="напр. киберсигурност, SIEM, саниране, АМ Хемус, 7226, фотоволтаици..." />
+      </div>
+      <div class="f-group">
+        <label class="f-label">Група институции</label>
+        <select id="fGroup" class="f-select"><option value="">Всички групи</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Възложител</label>
+        <select id="fOrg" class="f-select"><option value="">Всички организации</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Бизнес категория</label>
+        <select id="fCat" class="f-select"><option value="">Всички категории</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Подкатегория</label>
+        <select id="fSubcat" class="f-select"><option value="">Всички подкатегории</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">CPV раздел (2 цифри)</label>
+        <select id="fCpvDiv" class="f-select"><option value="">Всички CPV раздели</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Обект на поръчката</label>
+        <select id="fCtype" class="f-select"><option value="">Всички обекти</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Ред за възлагане (група)</label>
+        <select id="fPgrp" class="f-select"><option value="">Всички редове</option></select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Финансиране / Осигурено</label>
+        <select id="fFund" class="f-select">
+          <option value="">Всички източници</option>
+          <option value="eu">Само средства от ЕС</option>
+          <option value="nat">Само нац. / собствен бюджет</option>
+          <option value="sec_yes">Осигурено финансиране: ДА</option>
+          <option value="sec_no">Осигурено финансиране: НЕ</option>
+        </select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Тримесечие за обявяване</label>
+        <select id="fQuarter" class="f-select">
+          <option value="">Цялата 2027 г. (+ др.)</option>
+          <option value="2026">Q4 2026 (ранен старт)</option>
+          <option value="2027-Q1">2027 Q1 (Яну – Мар)</option>
+          <option value="2027-Q2">2027 Q2 (Апр – Юни)</option>
+          <option value="2027-Q3">2027 Q3 (Юли – Сеп)</option>
+          <option value="2027-Q4">2027 Q4 (Окт – Дек)</option>
+          <option value="none">Без посочена дата</option>
+        </select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">Мин. / Макс. сума (EUR без ДДС)</label>
+        <div style="display:flex;gap:6px;">
+          <input type="number" id="fMinEur" class="f-input num" placeholder="Мин €" min="0" step="1000" />
+          <input type="number" id="fMaxEur" class="f-input num" placeholder="Макс €" min="0" step="1000" />
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-bar">
+      <div class="quick-pills" id="minEurPills">
+        <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Бърз праг:</span>
+        <button class="q-pill active" data-min="">Всички</button>
+        <button class="q-pill" data-min="10000">≥ 10k €</button>
+        <button class="q-pill" data-min="50000">≥ 50k €</button>
+        <button class="q-pill" data-min="250000">≥ 250k €</button>
+        <button class="q-pill" data-min="1000000">≥ 1M €</button>
+        <button class="q-pill" data-min="10000000">≥ 10M €</button>
+      </div>
+      <div class="quick-pills">
+        <label class="toggle-chip" id="lblHideDirect">
+          <input type="checkbox" id="fHideDirect" /> Скрий директни възлагания (чл. 20, ал. 4/6/8)
+        </label>
+        <select id="fDur" class="f-select" style="width:auto;padding:5px 9px;font-size:12px;">
+          <option value="">Срок: всички</option>
+          <option value="short">До 3 месеца</option>
+          <option value="med">3 – 12 месеца</option>
+          <option value="long">12 – 24 месеца</option>
+          <option value="vlong">Над 24 месеца</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVE FILTER BREADCRUMBS / STEP BACK BAR -->
+  <section id="activeFiltersBar" class="crumbs-bar hidden"></section>
+
+  <!-- SPECIAL SECTION BANNERS & SUBCATEGORY CARDS (context-aware per tab) -->
+  <section id="tabContextArea"></section>
+
+  <!-- PROCUREMENT VIEWS (Overview, IT, Green, Design, ZZKI) -->
+  <section id="procurementView">
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <!-- Dynamic Charts Area -->
+    <div id="chartsArea"></div>
+
+    <!-- Main Procurements Table -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title" id="tableTitle">Списък на планираните поръчки за 2027 г.</h3>
+          <div class="card-sub" id="tableSubtitle">Кликнете върху ред за пълни детайли, CPV разшифровка и линкове</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label style="font-size:12px;color:var(--text-muted);">Сортиране:</label>
+          <select id="fSort" class="f-select" style="width:auto;padding:5px 9px;font-size:12.5px;">
+            <option value="eur_desc">Стойност (най-висока → ниска)</option>
+            <option value="eur_asc">Стойност (най-ниска → висока)</option>
+            <option value="date_asc">Дата обявяване (най-ранна)</option>
+            <option value="date_desc">Дата обявяване (най-късна)</option>
+            <option value="dur_desc">Срок изпълнение (най-дълъг)</option>
+            <option value="org_asc">Организация (А → Я)</option>
+          </select>
+          <select id="fPageSize" class="f-select" style="width:auto;padding:5px 9px;font-size:12.5px;">
+            <option value="50">50 / стр.</option>
+            <option value="100">100 / стр.</option>
+            <option value="250">250 / стр.</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="org_asc">Възложител</th>
+              <th>Предмет на поръчката и тагове</th>
+              <th>Категория / CPV</th>
+              <th data-sort="eur_desc" style="text-align:right;">Прогнозна сума (€)</th>
+              <th>Ред / Финансиране</th>
+              <th data-sort="date_asc">Обявяване / Срок</th>
+              <th>Връзки</th>
+            </tr>
+          </thead>
+          <tbody id="procTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <div id="pagerInfo"></div>
+        <div class="pager-btns">
+          <button class="btn btn-sm" id="btnPrev">← Предишна</button>
+          <span id="pagerPage" style="padding:0 6px;font-weight:600;"></span>
+          <button class="btn btn-sm" id="btnNext">Следваща →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPLIANCE & COVERAGE REPORT TAB (Art. 230a ZOP) -->
+  <section id="complianceView" class="hidden">
+    <div class="banner zzki">
+      <div>
+        <h2>📋 Отчетност и покритие по чл. 230а ЗОП — Подали vs. НЕподали за 2027 г.</h2>
+        <p>Съгласно чл. 230а от ЗОП (ДВ, бр. 71/07.08.2026 г.) всички възложители са задължени да публикуват годишен индикативен план-график за 2027 г. в срок до <strong>30 ноември 2026 г.</strong> (при неизпълнение чл. 256д предвижда санкция). Тази страница показва с един поглед покритието по групи и точния списък на неподалите организации.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-sm" id="btnExportMissingCsv">⬇ Експорт CSV (текущия списък)</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="compKpiGrid"></div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Обобщение по групи възложители (12 групи)</h3>
+          <div class="card-sub">Кликнете върху ред от група, за да филтрирате списъка по-долу; кликнете върху червен чип за директна проверка в ЦАИС ЕОП</div>
+        </div>
+        <button class="btn btn-sm hidden" id="btnCompClearGroup">Покажи всички групи</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Група възложители</th>
+              <th style="text-align:center;">Публикували</th>
+              <th style="text-align:center;">Непубликували</th>
+              <th>Покритие (%)</th>
+              <th style="text-align:right;">Поръчки</th>
+              <th style="text-align:right;">Прогнозен бюджет 2027 (€)</th>
+              <th>Неподали организации в групата</th>
+            </tr>
+          </thead>
+          <tbody id="compGroupTbody"></tbody>
+          <tfoot id="compGroupTfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-head">
+        <h3 class="card-title">Покритие по групи институции (% подали план за 2027 г.)</h3>
+        <span class="card-sub">Зелено = 100% покритие • Жълто = 85–99% • Червено = под 85%</span>
+      </div>
+      <div class="chart-box tall"><canvas id="chCompliance"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title" id="compListTitle">🚨 Организации БЕЗ публикуван план-график за 2027 г.</h3>
+          <div class="card-sub" id="compListSub">Кликнете „ЦАИС ЕОП ↗“ за проверка на живо в профила на купувача</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="q-pill active" id="btnCompMissing">🚨 Неподали</button>
+          <button class="q-pill" id="btnCompSubmitted">✅ Подали</button>
+          <button class="q-pill" id="btnCompUpdated">🔄 Актуализирани (v2+)</button>
+          <select id="compGroupSelect" class="f-select" style="width:210px;padding:5px 9px;font-size:12px;"><option value="">Всички групи</option></select>
+          <input type="text" id="compSearch" class="f-input" style="width:210px;padding:5px 9px;font-size:12px;" placeholder="Търси организация / ЕИК..." />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Организация</th>
+              <th>Група</th>
+              <th>ЕИК / Град</th>
+              <th>Статус 2027</th>
+              <th style="text-align:right;">Поръчки (2027)</th>
+              <th style="text-align:right;">Бюджет 2027 (€)</th>
+              <th>Партида (РОП)</th>
+              <th>Връзки</th>
+            </tr>
+          </thead>
+          <tbody id="compListTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORGANIZATIONS & RAW EXCEL HUB TAB -->
+  <section id="orgsView" class="hidden">
+    <div class="banner">
+      <div>
+        <h2 id="orgsHeading">🏛️ Регистър на целевите организации и локални Excel файлове</h2>
+        <p>Пълен статус на публикуване на индикативните план-графици за 2027 г. (срок по чл. 230а ЗОП: 30.11.2026 г.). Кликнете върху организация, за да филтрирате поръчките ѝ, или отворете директно профила в ЦАИС ЕОП / оригиналния <code>.xlsx</code> файл.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="orgSearch" class="f-input" style="width:240px;" placeholder="Търси организация или ЕИК..." />
+        <select id="orgGroupFilter" class="f-select" style="width:200px;"><option value="">Всички групи</option></select>
+        <select id="orgStatusFilter" class="f-select" style="width:185px;">
+          <option value="">Всички статуси</option>
+          <option value="published">Само публикували (2027)</option>
+          <option value="missing">Само НЕпубликували</option>
+        </select>
+      </div>
+    </div>
+    <div class="kpi-grid" id="orgKpiGrid"></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Организация / ЕИК</th>
+              <th>Група</th>
+              <th>Статус 2027</th>
+              <th style="text-align:right;">Поръчки</th>
+              <th style="text-align:right;">Общ бюджет (€)</th>
+              <th style="text-align:right;">ИТ (€)</th>
+              <th style="text-align:right;">Зелено (€)</th>
+              <th style="text-align:right;">Проектиране (€)</th>
+              <th>ЦАИС ЕОП &amp; Оригинален Excel</th>
+            </tr>
+          </thead>
+          <tbody id="orgsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ART. 23 PRELIMINARY NOTICES TAB -->
+  <section id="pinsView" class="hidden">
+    <div class="banner">
+      <div>
+        <h2>📣 Предварителни обявления — чл. 23 ЗОП (eForms EF4–EF15, E1 &amp; ОПИ)</h2>
+        <p>Всички публикувани през 2026 г. eForms/TED предварителни обявления национално (ОПИ, периодични индикативни обявления за секторни възложители, ОПИ по отбрана и сигурност EF6/F16, предварителни консултации E1), плюс обявленията по възложител.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="q-pill active" id="btnPinModeEforms">Национални eForms 2026</button>
+        <button class="q-pill" id="btnPinModeOrg">Детайлни по възложител</button>
+        <input type="text" id="pinSearch" class="f-input" style="width:250px;" placeholder="Търси по възложител, форма, TED №..." />
+      </div>
+    </div>
+    <div class="kpi-grid" id="pinKpiGrid"></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead id="pinsThead"></thead>
+          <tbody id="pinsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ART. 44 MARKET CONSULTATIONS TAB -->
+  <section id="mcView" class="hidden">
+    <div class="banner it">
+      <div>
+        <h2>🔍 Пазарни консултации по чл. 44 ЗОП (H2 2026 — ранен сигнал за процедури през 2027 г.)</h2>
+        <p>Публични пазарни консултации (<code>ProcedureType = 19 / MarketResearch</code>), публикувани в ЦАИС ЕОП от юли до декември 2026 г. — най-силният ранен индикатор за предстоящи големи поръчки и технически спецификации.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="mcSearch" class="f-input" style="width:260px;" placeholder="Търси в пазарните консултации..." />
+        <label class="toggle-chip" id="lblMcRosterOnly">
+          <input type="checkbox" id="mcRosterOnly" /> <span id="mcRosterOnlyText">Само проследяваните организации</span>
+        </label>
+      </div>
+    </div>
+    <div class="quick-pills" style="margin-bottom:14px;" id="mcThemePills">
+      <span style="font-size:12px;color:var(--text-muted);font-weight:600;">Фокус:</span>
+      <button class="q-pill active" data-mctheme="">Всички</button>
+      <button class="q-pill" data-mctheme="it">💻 ИТ и дигитализация</button>
+      <button class="q-pill" data-mctheme="green">🌿 Зелено / Еко</button>
+      <button class="q-pill" data-mctheme="design">📐 Проектиране</button>
+      <button class="q-pill" data-mctheme="zzki">🛡️ ЗЗКИ / Отбрана</button>
+      <button class="q-pill" data-mctheme="eu">🇪🇺 ЕС финансиране</button>
+    </div>
+    <div class="kpi-grid" id="mcKpiGrid"></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Публикувано / Краен срок</th>
+              <th>Възложител</th>
+              <th>Предмет на пазарната консултация</th>
+              <th>Категория / CPV</th>
+              <th>Флагове (ЦАИС)</th>
+              <th>Връзки</th>
+            </tr>
+          </thead>
+          <tbody id="mcTbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <div id="mcPagerInfo"></div>
+        <div class="pager-btns">
+          <button class="btn btn-sm" id="btnMcPrev">← Предишна</button>
+          <span id="mcPagerPage" style="padding:0 6px;font-weight:600;"></span>
+          <button class="btn btn-sm" id="btnMcNext">Следваща →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div style="max-width:960px;">
+    <strong>Източник на данните:</strong> Официален публичен регистър <strong>ЦАИС ЕОП / АОП</strong> (<a href="https://app.eop.bg/today" target="_blank" rel="noopener">app.eop.bg</a>) по чл. 230а, чл. 23 и чл. 44 от ЗОП. Семантичната категоризация, тематичните тагове (ИТ, зелено строителство, проектиране, ЗЗКИ) и статистиката за отчетност са автоматизиран аналитичен изглед върху публичните данни и не представляват официална статистика на АОП. Възложителите актуализират плановете си текущо през годината.
+  </div>
+  <div style="text-align:right;white-space:nowrap;">
+    <div id="footerUpdated"></div>
+    <div style="margin-top:4px;">
+      <a class="meta-link" id="footerChangelogLink">Дневник на промените</a> • <a href="https://github.com/Ahelia-Consulting-EOOD/bg-procurement-2027" target="_blank" rel="noopener">GitHub</a> • Ahelia Consulting (Open Data)
+    </div>
+  </div>
+</footer>
+
+<!-- CHANGELOG / WEEKLY DIGEST MODAL -->
+<div class="modal-backdrop" id="changelogModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="tags-row" style="margin-bottom:4px;"><span class="badge b-blue">Автоматична седмична синхронизация (всеки понеделник)</span></div>
+        <h3>Дневник на промените и актуализациите (2027)</h3>
+      </div>
+      <button class="modal-close" id="clClose">×</button>
+    </div>
+    <div id="clMeta" style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;"></div>
+    <div id="clBody"></div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div id="mBadges" class="tags-row" style="margin-bottom:6px;"></div>
+        <h3 id="mTitle"></h3>
+      </div>
+      <button class="modal-close" id="mClose">×</button>
+    </div>
+    <div id="mExtra" style="font-size:13px;color:var(--text-muted);margin-bottom:10px;"></div>
+    <div class="detail-grid" id="mGrid"></div>
+    <div id="mTags" class="tags-row" style="margin:10px 0 16px;"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;" id="mActions"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const D = window.PROCUREMENT_DATA;
+  if (!D) {
+    document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#f87171;">Грешка: data.js не е зареден. Стартирайте scripts/build_database.py.</div>';
+    return;
+  }
+
+  const ORGS = D.orgs;
+  const DICTS = D.dicts;
+  const ROWS = D.rows;
+  const PINS = D.pins || [];
+  const EFORMS_PINS = D.eforms_pins || [];
+  const MC_LIST = D.market_consultations || [];
+  const CHANGELOG = D.changelog || { last_checked_at: D.meta.fetched_at, entries: [] };
+  // Works seamlessly both locally (file:///.../dashboard/index.html -> ../raw/...) and on GitHub Pages root (./raw/...)
+  const makeXlsxHref = p => p ? (location.pathname.includes('/dashboard/') ? '../' + p : './' + p) : '';
+
+  // Compact row column indices:
+  // 0:orgIdx, 1:name, 2:extra, 3:catIdx, 4:subcatIdx, 5:ctypeIdx, 6:cpvCode, 7:cpvName, 8:cpvDivIdx,
+  // 9:eur, 10:procIdx, 11:pgrpIdx, 12:fundIdx, 13:secured(0/1/2), 14:procDate, 15:ctrDate, 16:durText,
+  // 17:durMonths, 18:flags, 19:greenTagsStr, 20:zzkiReasonsStr, 21:tagsStr, 22:orderNo, 23:relTenderUrl
+  const FLAG_IT = 1, FLAG_GREEN = 2, FLAG_DESIGN = 4, FLAG_ZZKI_DIRECT = 8, FLAG_ZZKI_ORG = 16, FLAG_DIRECT_AWARD = 32;
+
+  // Precompute lowercase search string per row for instant filtering
+  const SEARCH_INDEX = ROWS.map(r => {
+    const o = ORGS[r[0]];
+    return (r[1] + ' ' + r[2] + ' ' + r[6] + ' ' + r[7] + ' ' + o.short_name + ' ' + o.official_name + ' ' + r[19] + ' ' + r[20] + ' ' + r[21]).toLowerCase();
+  });
+
+  // State
+  const state = {
+    tab: 'overview',
+    search: '',
+    group: '',
+    orgIdx: '',
+    catIdx: '',
+    subcatIdx: '',
+    cpvDivIdx: '',
+    ctypeIdx: '',
+    pgrpIdx: '',
+    fund: '',
+    quarter: '',
+    minEur: '',
+    maxEur: '',
+    hideDirect: false,
+    dur: '',
+    sort: 'eur_desc',
+    pageSize: 50,
+    page: 1,
+    zzkiMode: 'all', // 'direct' | 'all'
+    greenTagFilter: '',
+    pinMode: 'eforms', // 'eforms' | 'org'
+    mcTheme: '',
+    mcRosterOnly: false,
+    mcPage: 1,
+    compMode: 'missing', // 'missing' | 'submitted' | 'updated'
+    compGroup: '',
+  };
+
+  let filteredRows = [];
+  const charts = {};
+
+  // Formatting helpers
+  const fmtEurFull = v => new Intl.NumberFormat('bg-BG', { maximumFractionDigits: 0 }).format(Math.round(v || 0)) + ' €';
+  const fmtEurShort = v => {
+    const n = Number(v || 0);
+    if (n >= 1e9) return (n / 1e9).toFixed(2).replace('.', ',') + ' млрд. €';
+    if (n >= 1e6) return (n / 1e6).toFixed(2).replace('.', ',') + ' млн. €';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.', ',') + ' хил. €';
+    return Math.round(n) + ' €';
+  };
+  const fmtInt = v => new Intl.NumberFormat('bg-BG').format(v || 0);
+  const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // Populate initial metadata & dropdowns
+  const fmtIsoDateBg = iso => {
+    if (!iso || iso.length < 10) return '—';
+    const [y, m, d] = iso.slice(0, 10).split('-');
+    return `${d}.${m}.${y}`;
+  };
+  const checkedIso = CHANGELOG.last_checked_at || D.meta.fetched_at || '';
+  const checkedDateBg = fmtIsoDateBg(checkedIso);
+  const latestEntry = (CHANGELOG.entries || [])[0];
+  const deltaHint = (latestEntry && latestEntry.type === 'update' && latestEntry.summary)
+    ? `<span class="meta-delta">(${esc(latestEntry.summary)})</span>`
+    : '';
+  document.getElementById('metaSubtitle').innerHTML =
+    `ЦАИС ЕОП (чл. 230а, 23 &amp; 44 ЗОП) • ${D.meta.published_orgs_count}/${D.meta.target_orgs_count} организации • ${fmtInt(D.meta.total_items)} поръчки • ${fmtEurShort(D.meta.total_eur)} без ДДС • Обновено: <strong>${checkedDateBg}</strong> • <a class="meta-link" id="openChangelogLink" title="Виж историята на седмичните промени">Дневник на промените</a>${deltaHint}`;
+  document.getElementById('footerUpdated').textContent =
+    `Последна проверка: ${checkedDateBg} (${checkedIso.slice(11, 16) || '—'} UTC) • ${D.meta.published_orgs_count} оригинални .xlsx файла`;
+  document.getElementById('orgsHeading').textContent =
+    `🏛️ Регистър на целевите организации (${ORGS.length}) и локални Excel файлове`;
+  document.getElementById('mcRosterOnlyText').textContent =
+    `Само нашите ${ORGS.length} организации`;
+
+  // Tab pill counts
+  document.getElementById('pillOverview').textContent = fmtInt(ROWS.length);
+  document.getElementById('pillIt').textContent = fmtInt(ROWS.filter(r => r[18] & FLAG_IT).length);
+  document.getElementById('pillGreen').textContent = fmtInt(ROWS.filter(r => r[18] & FLAG_GREEN).length);
+  document.getElementById('pillDesign').textContent = fmtInt(ROWS.filter(r => r[18] & FLAG_DESIGN).length);
+  document.getElementById('pillZzki').textContent = fmtInt(ROWS.filter(r => r[18] & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG)).length);
+  const missingCountTotal = ORGS.filter(o => !o.has_2027_plan).length;
+  document.getElementById('pillCompliance').textContent = `${ORGS.length - missingCountTotal}/${ORGS.length}`;
+  document.getElementById('pillOrgs').textContent = fmtInt(ORGS.length);
+  document.getElementById('pillPins').textContent = fmtInt(EFORMS_PINS.length || PINS.length);
+  document.getElementById('pillMc').textContent = fmtInt(MC_LIST.length);
+
+  function fillSelect(id, options) {
+    const sel = document.getElementById(id);
+    const first = sel.options[0];
+    sel.innerHTML = '';
+    sel.appendChild(first);
+    options.forEach(([val, label]) => {
+      const o = document.createElement('option');
+      o.value = val; o.textContent = label;
+      sel.appendChild(o);
+    });
+  }
+
+  const groupList = [...new Set(ORGS.map(o => o.group_label))];
+  fillSelect('fGroup', groupList.map(g => [g, g]));
+  fillSelect('orgGroupFilter', groupList.map(g => [g, g]));
+  fillSelect('compGroupSelect', groupList.map(g => [g, g]));
+  fillSelect('fOrg', ORGS.map((o, i) => [String(i), `${o.short_name} (${o.item_count})`]).sort((a, b) => a[1].localeCompare(b[1], 'bg')));
+  fillSelect('fCat', DICTS.cats.map((c, i) => [String(i), c]));
+  fillSelect('fSubcat', DICTS.subcats.map((c, i) => [String(i), c]));
+  fillSelect('fCpvDiv', DICTS.cpv_divs.map((c, i) => [String(i), c]));
+  fillSelect('fCtype', DICTS.ctypes.map((c, i) => [String(i), c]));
+  fillSelect('fPgrp', DICTS.pgrps.map((c, i) => [String(i), c]));
+
+  function refreshSubcatDropdown() {
+    const catFilter = state.catIdx !== '' ? Number(state.catIdx) : null;
+    const allowed = new Set();
+    ROWS.forEach(r => {
+      if (state.tab === 'it' && !(r[18] & FLAG_IT)) return;
+      if (state.tab === 'green' && !(r[18] & FLAG_GREEN)) return;
+      if (state.tab === 'design' && !(r[18] & FLAG_DESIGN)) return;
+      if (catFilter !== null && r[3] !== catFilter) return;
+      allowed.add(r[4]);
+    });
+    const opts = [...allowed].map(i => [String(i), DICTS.subcats[i]]).sort((a, b) => a[1].localeCompare(b[1], 'bg'));
+    const prev = state.subcatIdx;
+    fillSelect('fSubcat', opts);
+    if (allowed.has(Number(prev)) && prev !== '') {
+      document.getElementById('fSubcat').value = prev;
+    } else {
+      state.subcatIdx = '';
+      document.getElementById('fSubcat').value = '';
+    }
+  }
+
+  function matchQuarter(dateStr, q) {
+    if (!q) return true;
+    if (q === 'none') return !dateStr;
+    if (!dateStr) return false;
+    if (q === '2026') return dateStr.startsWith('2026');
+    if (!dateStr.startsWith('2027-')) return false;
+    const m = parseInt(dateStr.slice(5, 7), 10);
+    if (q === '2027-Q1') return m >= 1 && m <= 3;
+    if (q === '2027-Q2') return m >= 4 && m <= 6;
+    if (q === '2027-Q3') return m >= 7 && m <= 9;
+    if (q === '2027-Q4') return m >= 10 && m <= 12;
+    return true;
+  }
+
+  function matchDur(m, d) {
+    if (!d) return true;
+    if (m == null) return false;
+    if (d === 'short') return m <= 3;
+    if (d === 'med') return m > 3 && m <= 12;
+    if (d === 'long') return m > 12 && m <= 24;
+    if (d === 'vlong') return m > 24;
+    return true;
+  }
+
+  // Navigation / Drill-down History Stack (step back 1 level at a time)
+  const HISTORY_KEYS = ['tab','search','group','orgIdx','catIdx','subcatIdx','cpvDivIdx','ctypeIdx','pgrpIdx','fund','quarter','minEur','maxEur','hideDirect','dur','zzkiMode','greenTagFilter'];
+  const historyStack = [];
+  let lastSnapshot = null;
+
+  function takeSnapshot() {
+    const snap = {};
+    HISTORY_KEYS.forEach(k => { snap[k] = state[k]; });
+    return snap;
+  }
+
+  function updateBackButton() {
+    const btn = document.getElementById('btnBack');
+    if (!btn) return;
+    btn.disabled = historyStack.length === 0;
+    btn.textContent = historyStack.length ? `← Назад (${historyStack.length})` : '← Назад';
+  }
+
+  function recordHistory(skipHistory) {
+    const cur = takeSnapshot();
+    const curStr = JSON.stringify(cur);
+    if (skipHistory !== true && lastSnapshot !== null && JSON.stringify(lastSnapshot) !== curStr) {
+      historyStack.push(lastSnapshot);
+      if (historyStack.length > 50) historyStack.shift();
+    }
+    lastSnapshot = cur;
+    updateBackButton();
+  }
+
+  function syncControlsFromState() {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+    document.getElementById('fSearch').value = state.search;
+    document.getElementById('fGroup').value = state.group;
+    document.getElementById('fOrg').value = state.orgIdx;
+    document.getElementById('fCat').value = state.catIdx;
+    refreshSubcatDropdown();
+    document.getElementById('fSubcat').value = state.subcatIdx;
+    document.getElementById('fCpvDiv').value = state.cpvDivIdx;
+    document.getElementById('fCtype').value = state.ctypeIdx;
+    document.getElementById('fPgrp').value = state.pgrpIdx;
+    document.getElementById('fFund').value = state.fund;
+    document.getElementById('fQuarter').value = state.quarter;
+    document.getElementById('fMinEur').value = state.minEur;
+    document.getElementById('fMaxEur').value = state.maxEur;
+    document.getElementById('fDur').value = state.dur;
+    document.getElementById('fHideDirect').checked = !!state.hideDirect;
+    document.getElementById('lblHideDirect').classList.toggle('active', !!state.hideDirect);
+    document.querySelectorAll('#minEurPills .q-pill').forEach(p => p.classList.toggle('active', p.dataset.min === String(state.minEur)));
+  }
+
+  function goBack() {
+    if (!historyStack.length) return;
+    const prev = historyStack.pop();
+    Object.assign(state, prev);
+    syncControlsFromState();
+    applyFilters(true);
+  }
+
+  function renderActiveFiltersBar() {
+    const bar = document.getElementById('activeFiltersBar');
+    const isProcTab = !['compliance', 'orgs', 'pins', 'mc'].includes(state.tab);
+    if (!isProcTab) { bar.classList.add('hidden'); return; }
+
+    const chips = [];
+    if (state.search.trim()) chips.push({ label: `Търсене: „${state.search.trim()}“`, clear: () => { state.search = ''; } });
+    if (state.group) chips.push({ label: `Група: ${state.group}`, clear: () => { state.group = ''; } });
+    if (state.orgIdx !== '') chips.push({ label: `Възложител: ${ORGS[Number(state.orgIdx)].short_name}`, clear: () => { state.orgIdx = ''; } });
+    if (state.catIdx !== '') chips.push({ label: `Категория: ${DICTS.cats[Number(state.catIdx)]}`, clear: () => { state.catIdx = ''; state.subcatIdx = ''; } });
+    if (state.subcatIdx !== '') chips.push({ label: `Подкатегория: ${DICTS.subcats[Number(state.subcatIdx)]}`, clear: () => { state.subcatIdx = ''; } });
+    if (state.greenTagFilter) chips.push({ label: `Зелено: ${state.greenTagFilter}`, clear: () => { state.greenTagFilter = ''; } });
+    if (state.cpvDivIdx !== '') chips.push({ label: `CPV: ${DICTS.cpv_divs[Number(state.cpvDivIdx)].slice(0, 32)}`, clear: () => { state.cpvDivIdx = ''; } });
+    if (state.ctypeIdx !== '') chips.push({ label: `Обект: ${DICTS.ctypes[Number(state.ctypeIdx)]}`, clear: () => { state.ctypeIdx = ''; } });
+    if (state.pgrpIdx !== '') chips.push({ label: `Ред: ${DICTS.pgrps[Number(state.pgrpIdx)]}`, clear: () => { state.pgrpIdx = ''; } });
+    if (state.fund) {
+      const fMap = { eu: 'Средства от ЕС', nat: 'Национален бюджет', sec_yes: 'Осигурено: ДА', sec_no: 'Осигурено: НЕ' };
+      chips.push({ label: `Финансиране: ${fMap[state.fund] || state.fund}`, clear: () => { state.fund = ''; } });
+    }
+    if (state.quarter) chips.push({ label: `Период: ${state.quarter}`, clear: () => { state.quarter = ''; } });
+    if (state.minEur !== '') chips.push({ label: `Мин. сума: ≥ ${fmtEurFull(Number(state.minEur))}`, clear: () => { state.minEur = ''; } });
+    if (state.maxEur !== '') chips.push({ label: `Макс. сума: ≤ ${fmtEurFull(Number(state.maxEur))}`, clear: () => { state.maxEur = ''; } });
+    if (state.hideDirect) chips.push({ label: 'Без директни възлагания (чл. 20)', clear: () => { state.hideDirect = false; } });
+    if (state.dur) {
+      const dMap = { short: 'До 3 мес.', med: '3–12 мес.', long: '12–24 мес.', vlong: 'Над 24 мес.' };
+      chips.push({ label: `Срок: ${dMap[state.dur] || state.dur}`, clear: () => { state.dur = ''; } });
+    }
+
+    if (!chips.length && !historyStack.length) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.innerHTML = `
+      ${historyStack.length ? `<button class="btn btn-sm btn-back" id="btnBarBack">← Едно ниво назад</button>` : ''}
+      ${chips.length ? `<span class="crumb-label">Активни филтри:</span>` : `<span class="crumb-label">Навигация:</span>`}
+      ${chips.map((c, i) => `<button class="crumb-chip" data-cidx="${i}" title="Премахни този филтър">${esc(c.label)} <span class="cx">×</span></button>`).join('')}
+    `;
+    const bb = document.getElementById('btnBarBack');
+    if (bb) bb.addEventListener('click', goBack);
+    bar.querySelectorAll('.crumb-chip').forEach(el => el.addEventListener('click', () => {
+      chips[Number(el.dataset.cidx)].clear();
+      syncControlsFromState();
+      applyFilters();
+    }));
+  }
+
+  function applyFilters(skipHistory = false) {
+    recordHistory(skipHistory);
+    const q = state.search.trim().toLowerCase();
+    const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+    const minE = state.minEur !== '' ? Number(state.minEur) : null;
+    const maxE = state.maxEur !== '' ? Number(state.maxEur) : null;
+
+    const out = [];
+    for (let i = 0; i < ROWS.length; i++) {
+      const r = ROWS[i];
+      const f = r[18];
+
+      // Tab scope
+      if (state.tab === 'it' && !(f & FLAG_IT)) continue;
+      if (state.tab === 'green' && !(f & FLAG_GREEN)) continue;
+      if (state.tab === 'design' && !(f & FLAG_DESIGN)) continue;
+      if (state.tab === 'zzki') {
+        if (state.zzkiMode === 'direct') {
+          if (!(f & FLAG_ZZKI_DIRECT)) continue;
+        } else {
+          if (!(f & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG))) continue;
+        }
+      }
+
+      if (state.greenTagFilter && !r[19].includes(state.greenTagFilter)) continue;
+
+      if (state.hideDirect && (f & FLAG_DIRECT_AWARD)) continue;
+      if (state.group && ORGS[r[0]].group_label !== state.group) continue;
+      if (state.orgIdx !== '' && r[0] !== Number(state.orgIdx)) continue;
+      if (state.catIdx !== '' && r[3] !== Number(state.catIdx)) continue;
+      if (state.subcatIdx !== '' && r[4] !== Number(state.subcatIdx)) continue;
+      if (state.cpvDivIdx !== '' && r[8] !== Number(state.cpvDivIdx)) continue;
+      if (state.ctypeIdx !== '' && r[5] !== Number(state.ctypeIdx)) continue;
+      if (state.pgrpIdx !== '' && r[11] !== Number(state.pgrpIdx)) continue;
+      if (minE !== null && r[9] < minE) continue;
+      if (maxE !== null && r[9] > maxE) continue;
+
+      if (state.fund === 'eu' && !DICTS.funds[r[12]].includes('ЕС')) continue;
+      if (state.fund === 'nat' && !DICTS.funds[r[12]].includes('Национален')) continue;
+      if (state.fund === 'sec_yes' && r[13] !== 1) continue;
+      if (state.fund === 'sec_no' && r[13] !== 0) continue;
+
+      if (!matchQuarter(r[14], state.quarter)) continue;
+      if (!matchDur(r[17], state.dur)) continue;
+
+      if (terms.length) {
+        const hay = SEARCH_INDEX[i];
+        let ok = true;
+        for (let t = 0; t < terms.length; t++) {
+          if (!hay.includes(terms[t])) { ok = false; break; }
+        }
+        if (!ok) continue;
+      }
+      out.push(r);
+    }
+
+    // Sort
+    if (state.sort === 'eur_desc') out.sort((a, b) => b[9] - a[9]);
+    else if (state.sort === 'eur_asc') out.sort((a, b) => a[9] - b[9]);
+    else if (state.sort === 'date_asc') out.sort((a, b) => (a[14] || '9999').localeCompare(b[14] || '9999'));
+    else if (state.sort === 'date_desc') out.sort((a, b) => (b[14] || '').localeCompare(a[14] || ''));
+    else if (state.sort === 'dur_desc') out.sort((a, b) => (b[17] || -1) - (a[17] || -1));
+    else if (state.sort === 'org_asc') out.sort((a, b) => ORGS[a[0]].short_name.localeCompare(ORGS[b[0]].short_name, 'bg'));
+
+    filteredRows = out;
+    state.page = 1;
+    renderAll();
+  }
+
+  function destroyCharts() {
+    Object.keys(charts).forEach(k => {
+      try { charts[k].destroy(); } catch (e) {}
+      delete charts[k];
+    });
+  }
+
+  function getChartColors() {
+    const isLight = document.body.classList.contains('light');
+    return {
+      text: isLight ? '#334155' : '#cbd5e1',
+      grid: isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)',
+      palette: ['#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#fb7185', '#c084fc', '#22d3ee', '#f97316', '#a3e635', '#f472b6', '#60a5fa', '#2dd4bf', '#94a3b8'],
+    };
+  }
+
+  function makeBarChart(canvasId, labels, values, opts = {}) {
+    const el = document.getElementById(canvasId);
+    if (!el || typeof Chart === 'undefined') return;
+    const cc = getChartColors();
+    const isH = !!opts.horizontal;
+
+    // Permanent inline value labels plugin (no hover needed!)
+    const permanentLabelsPlugin = {
+      id: 'permanentBarLabels',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data) return;
+        ctx.save();
+        ctx.fillStyle = cc.text;
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif';
+        meta.data.forEach((bar, i) => {
+          const v = values[i];
+          if (v == null || (v === 0 && !isH)) return;
+          const cntStr = opts.counts && opts.counts[i] != null ? ` (${fmtInt(opts.counts[i])})` : '';
+          const txt = opts.isCount ? fmtInt(v) : (isH ? fmtEurShort(v) + cntStr : fmtEurShort(v));
+          if (isH) {
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, bar.x + 6, bar.y);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(txt, bar.x, bar.y - 4);
+          }
+        });
+        ctx.restore();
+      }
+    };
+
+    const valueTickCb = v => (opts.isCount ? fmtInt(v) : fmtEurShort(v));
+    const catScale = {
+      ticks: {
+        color: cc.text,
+        font: { size: 11.5, weight: '500' },
+        autoSkip: false,
+        padding: 4,
+      },
+      grid: { display: false },
+    };
+    const valScale = {
+      beginAtZero: true,
+      grace: isH ? '18%' : '14%',
+      ticks: {
+        color: cc.text,
+        font: { size: 10.5 },
+        maxTicksLimit: 6,
+        callback: valueTickCb,
+      },
+      grid: { color: cc.grid },
+    };
+
+    charts[canvasId] = new Chart(el.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: opts.label || 'Стойност (EUR)',
+          data: values,
+          backgroundColor: opts.colors || labels.map((_, i) => cc.palette[i % cc.palette.length]),
+          borderRadius: 6,
+          maxBarThickness: isH ? 24 : 32,
+        }]
+      },
+      plugins: [permanentLabelsPlugin],
+      options: {
+        indexAxis: isH ? 'y' : 'x',
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: {
+          padding: isH ? { right: 118, left: 4, top: 4, bottom: 4 } : { top: 22, left: 4, right: 8, bottom: 4 },
+        },
+        onClick: opts.onClick || null,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: ctx => {
+                const v = isH ? ctx.parsed.x : ctx.parsed.y;
+                const extra = opts.counts ? ` (${fmtInt(opts.counts[ctx.dataIndex])} поръчки)` : '';
+                return (opts.isCount ? fmtInt(v) + ' бр.' : fmtEurShort(v)) + extra;
+              }
+            }
+          }
+        },
+        scales: isH ? { x: valScale, y: catScale } : { x: catScale, y: valScale },
+      }
+    });
+  }
+
+  function makeDoughnut(canvasId, labels, values, counts, onClick) {
+    const el = document.getElementById(canvasId);
+    if (!el || typeof Chart === 'undefined') return;
+    const cc = getChartColors();
+    const total = values.reduce((a, b) => a + (b || 0), 0) || 1;
+    const richLabels = labels.map((l, i) => {
+      const pct = Math.round(((values[i] || 0) / total) * 100);
+      const shortL = l.length > 26 ? l.slice(0, 25) + '…' : l;
+      return `${shortL} — ${fmtEurShort(values[i])} (${pct}%)`;
+    });
+    charts[canvasId] = new Chart(el.getContext('2d'), {
+      type: 'doughnut',
+      data: {
+        labels: richLabels,
+        datasets: [{ data: values, backgroundColor: cc.palette, borderWidth: 0 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '56%',
+        onClick: onClick || null,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: cc.text, boxWidth: 10, padding: 8, font: { size: 11 } }
+          },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${labels[ctx.dataIndex]}: ${fmtEurShort(ctx.parsed)} (${fmtInt(counts[ctx.dataIndex])} бр.)`
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function renderContextArea() {
+    const box = document.getElementById('tabContextArea');
+    if (state.tab === 'overview') { box.innerHTML = ''; return; }
+
+    if (state.tab === 'it') {
+      const base = ROWS.filter(r => r[18] & FLAG_IT);
+      const map = new Map();
+      base.forEach(r => {
+        const k = r[4];
+        const cur = map.get(k) || { idx: k, name: DICTS.subcats[k], cnt: 0, eur: 0 };
+        cur.cnt++; cur.eur += r[9]; map.set(k, cur);
+      });
+      const list = [...map.values()].sort((a, b) => b.eur - a.eur);
+      box.innerHTML = `
+        <div class="banner it">
+          <div>
+            <h2>💻 Фокус: Информационни технологии и дигитализация (2027)</h2>
+            <p>Детайлна семантична класификация в 7 ИТ подкатегории — софтуерна разработка, лицензи, поддръжка на ИС, хардуер, комуникации/мрежи, киберсигурност и облачни/консултантски услуги. Кликнете върху карта, за да филтрирате.</p>
+          </div>
+          ${state.subcatIdx !== '' ? `<button class="btn btn-sm" id="btnClearSubcat">Покажи всички ИТ подкатегории</button>` : ''}
+        </div>
+        <div class="subcat-grid">
+          ${list.map(x => `
+            <div class="subcat-card ${String(x.idx) === state.subcatIdx ? 'active' : ''}" data-subcat="${x.idx}">
+              <div class="subcat-name">${esc(x.name)}</div>
+              <div class="subcat-meta">
+                <span>${fmtInt(x.cnt)} поръчки</span>
+                <span class="subcat-eur num">${fmtEurShort(x.eur)}</span>
+              </div>
+            </div>`).join('')}
+        </div>`;
+      box.querySelectorAll('.subcat-card').forEach(el => el.addEventListener('click', () => {
+        const v = el.dataset.subcat;
+        state.subcatIdx = (state.subcatIdx === v) ? '' : v;
+        document.getElementById('fSubcat').value = state.subcatIdx;
+        applyFilters();
+      }));
+      const clr = document.getElementById('btnClearSubcat');
+      if (clr) clr.addEventListener('click', () => { state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
+      return;
+    }
+
+    if (state.tab === 'green') {
+      const base = ROWS.filter(r => r[18] & FLAG_GREEN);
+      const map = new Map();
+      base.forEach(r => {
+        (r[19] ? r[19].split('|') : []).forEach(gt => {
+          const cur = map.get(gt) || { name: gt, cnt: 0, eur: 0 };
+          cur.cnt++; cur.eur += r[9]; map.set(gt, cur);
+        });
+      });
+      const list = [...map.values()].sort((a, b) => b.eur - a.eur);
+      box.innerHTML = `
+        <div class="banner green">
+          <div>
+            <h2>🌿 Фокус: Устойчиво и зелено строителство, енергийна ефективност и ВЕИ</h2>
+            <p>Поръчки за енергийна ефективност и саниране, фотоволтаици/термопомпи/ВЕИ, електромобилност и зарядна инфраструктура, пречиствателни станции, LED осветление и зелена градска инфраструктура.</p>
+          </div>
+          ${state.greenTagFilter ? `<button class="btn btn-sm" id="btnClearGreen">Покажи всички зелени направления</button>` : ''}
+        </div>
+        <div class="subcat-grid">
+          ${list.map(x => `
+            <div class="subcat-card ${x.name === state.greenTagFilter ? 'active' : ''}" data-gtag="${esc(x.name)}">
+              <div class="subcat-name">${esc(x.name)}</div>
+              <div class="subcat-meta">
+                <span>${fmtInt(x.cnt)} поръчки</span>
+                <span class="subcat-eur num">${fmtEurShort(x.eur)}</span>
+              </div>
+            </div>`).join('')}
+        </div>`;
+      box.querySelectorAll('.subcat-card').forEach(el => el.addEventListener('click', () => {
+        const v = el.dataset.gtag;
+        state.greenTagFilter = (state.greenTagFilter === v) ? '' : v;
+        applyFilters();
+      }));
+      const clr = document.getElementById('btnClearGreen');
+      if (clr) clr.addEventListener('click', () => { state.greenTagFilter = ''; applyFilters(); });
+      return;
+    }
+
+    if (state.tab === 'design') {
+      const base = ROWS.filter(r => r[18] & FLAG_DESIGN);
+      const map = new Map();
+      base.forEach(r => {
+        const k = r[4];
+        const cur = map.get(k) || { idx: k, name: DICTS.subcats[k], cnt: 0, eur: 0 };
+        cur.cnt++; cur.eur += r[9]; map.set(k, cur);
+      });
+      const list = [...map.values()].sort((a, b) => b.eur - a.eur);
+      box.innerHTML = `
+        <div class="banner design">
+          <div>
+            <h2>📐 Фокус: Проектиране, архитектура и строителен надзор</h2>
+            <p>Разграничени са архитектурното и сградно проектиране, инфраструктурното и пътно проектиране (АМ, пътища, жп, ВиК, ПУП) и консултантските услуги по ЗУТ / строителен надзор.</p>
+          </div>
+          ${state.subcatIdx !== '' ? `<button class="btn btn-sm" id="btnClearSubcatD">Покажи всички</button>` : ''}
+        </div>
+        <div class="subcat-grid">
+          ${list.map(x => `
+            <div class="subcat-card ${String(x.idx) === state.subcatIdx ? 'active' : ''}" data-subcat="${x.idx}">
+              <div class="subcat-name">${esc(x.name)}</div>
+              <div class="subcat-meta">
+                <span>${fmtInt(x.cnt)} поръчки</span>
+                <span class="subcat-eur num">${fmtEurShort(x.eur)}</span>
+              </div>
+            </div>`).join('')}
+        </div>`;
+      box.querySelectorAll('.subcat-card').forEach(el => el.addEventListener('click', () => {
+        const v = el.dataset.subcat;
+        state.subcatIdx = (state.subcatIdx === v) ? '' : v;
+        document.getElementById('fSubcat').value = state.subcatIdx;
+        applyFilters();
+      }));
+      const clr = document.getElementById('btnClearSubcatD');
+      if (clr) clr.addEventListener('click', () => { state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
+      return;
+    }
+
+    if (state.tab === 'zzki') {
+      const directCnt = ROWS.filter(r => r[18] & FLAG_ZZKI_DIRECT).length;
+      const allCnt = ROWS.filter(r => r[18] & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG)).length;
+      box.innerHTML = `
+        <div class="banner zzki">
+          <div>
+            <h2>🛡️ Секция: ЗЗКИ, класифицирана информация и сектор „Сигурност и отбрана“</h2>
+            <p>По чл. 230а ЗОП във връзка със ЗЗКИ възложителите оповестяват публично само некласифицираната информация за своите планове. Тук са отделени както поръчките с <strong>директни маркери за ЗЗКИ / НАТО / криптография / отбрана</strong>, така и всички планове на структурите по сигурността (МО, МВР, ДКИС-МВР, ДАНС, ДАР, ДАТО, Държавен резерв, ВМА).</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="q-pill ${state.zzkiMode === 'direct' ? 'active' : ''}" id="btnZzkiDirect">Само директно ЗЗКИ / Отбрана (${directCnt})</button>
+            <button class="q-pill ${state.zzkiMode === 'all' ? 'active' : ''}" id="btnZzkiAll">Всички в сектор Сигурност + ЗЗКИ (${allCnt})</button>
+          </div>
+        </div>`;
+      document.getElementById('btnZzkiDirect').addEventListener('click', () => { state.zzkiMode = 'direct'; applyFilters(); });
+      document.getElementById('btnZzkiAll').addEventListener('click', () => { state.zzkiMode = 'all'; applyFilters(); });
+    }
+  }
+
+  function renderKPIs() {
+    let totalEur = 0, euEur = 0, secYes = 0, secKnown = 0, directCnt = 0;
+    const orgSet = new Set();
+    const vals = [];
+    for (let i = 0; i < filteredRows.length; i++) {
+      const r = filteredRows[i];
+      totalEur += r[9];
+      vals.push(r[9]);
+      orgSet.add(r[0]);
+      if (DICTS.funds[r[12]].includes('ЕС')) euEur += r[9];
+      if (r[13] === 1) { secYes++; secKnown++; }
+      else if (r[13] === 0) secKnown++;
+      if (r[18] & FLAG_DIRECT_AWARD) directCnt++;
+    }
+    vals.sort((a, b) => a - b);
+    const median = vals.length ? vals[Math.floor(vals.length / 2)] : 0;
+    const avg = vals.length ? totalEur / vals.length : 0;
+    const secPct = secKnown ? Math.round((secYes / secKnown) * 100) : 0;
+    const euPct = totalEur ? ((euEur / totalEur) * 100).toFixed(1) : '0.0';
+    const shareOfTotal = D.meta.total_eur ? ((totalEur / D.meta.total_eur) * 100).toFixed(1) : '0.0';
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi-card" style="--kpi-color:var(--accent)">
+        <div class="kpi-title">Обща прогнозна стойност</div>
+        <div class="kpi-val num">${fmtEurShort(totalEur)}</div>
+        <div class="kpi-sub num">${fmtEurFull(totalEur)} (${shareOfTotal}% от базата)</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--accent-2)">
+        <div class="kpi-title">Брой поръчки в извадката</div>
+        <div class="kpi-val num">${fmtInt(filteredRows.length)}</div>
+        <div class="kpi-sub">От ${fmtInt(orgSet.size)} организации (директни: ${fmtInt(directCnt)})</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--green)">
+        <div class="kpi-title">Средна / Медианна стойност</div>
+        <div class="kpi-val num">${fmtEurShort(avg)}</div>
+        <div class="kpi-sub num">Медиана: ${fmtEurShort(median)}</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--amber)">
+        <div class="kpi-title">Осигурено финансиране</div>
+        <div class="kpi-val num">${secPct}%</div>
+        <div class="kpi-sub">${fmtInt(secYes)} от ${fmtInt(secKnown)} с посочен статус</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--purple)">
+        <div class="kpi-title">Средства от ЕС (дял от сумата)</div>
+        <div class="kpi-val num">${euPct}%</div>
+        <div class="kpi-sub num">${fmtEurShort(euEur)} съфинансирани от ЕС</div>
+      </div>
+    `;
+  }
+
+  function renderCharts() {
+    destroyCharts();
+    const area = document.getElementById('chartsArea');
+
+    // Aggregate helper
+    const agg = (keyFn) => {
+      const m = new Map();
+      filteredRows.forEach(r => {
+        const k = keyFn(r);
+        const cur = m.get(k) || { key: k, cnt: 0, eur: 0 };
+        cur.cnt++; cur.eur += r[9]; m.set(k, cur);
+      });
+      return [...m.values()];
+    };
+
+    // 1. Primary breakdown (Category on overview; Subcategory on IT/Design; Green tags on Green; Org/Cat on ZZKI)
+    let firstTitle = 'По бизнес категория (EUR без ДДС)';
+    let firstData = [];
+    if (state.tab === 'it' || state.tab === 'design') {
+      firstTitle = state.tab === 'it' ? 'ИТ бюджет по подкатегория (EUR)' : 'Проектиране по подкатегория (EUR)';
+      firstData = agg(r => DICTS.subcats[r[4]]).sort((a, b) => b.eur - a.eur);
+    } else if (state.tab === 'green') {
+      firstTitle = 'Зелено строителство по направление (EUR)';
+      const gm = new Map();
+      filteredRows.forEach(r => (r[19] ? r[19].split('|') : ['Други']).forEach(gt => {
+        const cur = gm.get(gt) || { key: gt, cnt: 0, eur: 0 };
+        cur.cnt++; cur.eur += r[9]; gm.set(gt, cur);
+      }));
+      firstData = [...gm.values()].sort((a, b) => b.eur - a.eur);
+    } else {
+      firstData = agg(r => DICTS.cats[r[3]]).sort((a, b) => b.eur - a.eur);
+    }
+
+    // 2. Top 12 Organizations
+    const topOrgs = agg(r => ORGS[r[0]].short_name).sort((a, b) => b.eur - a.eur).slice(0, 12);
+
+    // 3. Monthly Timeline (2026-12 + 2027-01..2027-12)
+    const months = ['2026-12','2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'];
+    const mEur = Object.fromEntries(months.map(m => [m, 0]));
+    const mCnt = Object.fromEntries(months.map(m => [m, 0]));
+    filteredRows.forEach(r => {
+      const ym = (r[14] || '').slice(0, 7);
+      if (ym in mEur) { mEur[ym] += r[9]; mCnt[ym]++; }
+    });
+
+    // 4. By Org Group
+    const byGroup = agg(r => ORGS[r[0]].group_label).sort((a, b) => b.eur - a.eur);
+
+    // 5. Price bands
+    const bands = [
+      { label: '< 10k €', test: v => v < 10000, cnt: 0, eur: 0 },
+      { label: '10k – 50k €', test: v => v >= 10000 && v < 50000, cnt: 0, eur: 0 },
+      { label: '50k – 250k €', test: v => v >= 50000 && v < 250000, cnt: 0, eur: 0 },
+      { label: '250k – 1M €', test: v => v >= 250000 && v < 1000000, cnt: 0, eur: 0 },
+      { label: '1M – 10M €', test: v => v >= 1000000 && v < 10000000, cnt: 0, eur: 0 },
+      { label: '≥ 10M €', test: v => v >= 10000000, cnt: 0, eur: 0 },
+    ];
+    filteredRows.forEach(r => {
+      for (const b of bands) { if (b.test(r[9])) { b.cnt++; b.eur += r[9]; break; } }
+    });
+
+    // 6. By Procedure Group & Contract Type
+    const byPgrp = agg(r => DICTS.pgrps[r[11]]).sort((a, b) => b.eur - a.eur);
+    const byCtype = agg(r => DICTS.ctypes[r[5]]).sort((a, b) => b.eur - a.eur);
+
+    area.innerHTML = `
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">${esc(firstTitle)}</h3>
+            <span class="card-sub">Кликнете на лента за филтриране</span>
+          </div>
+          <div class="chart-box tall"><canvas id="chMain"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Топ 12 възложители по прогнозен бюджет (EUR)</h3>
+            <span class="card-sub">Текуща извадка</span>
+          </div>
+          <div class="chart-box tall"><canvas id="chOrgs"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Времева линия по планиран месец на обявяване (2027)</h3>
+            <span class="card-sub">Прогнозна стойност (EUR) и брой процедури</span>
+          </div>
+          <div class="chart-box"><canvas id="chTimeline"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Разпределение по група институции (EUR)</h3>
+            <span class="card-sub">Министерства, агенции, общини, болници, предприятия</span>
+          </div>
+          <div class="chart-box"><canvas id="chGroup"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-grid three">
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">По ценови диапазони (брой поръчки)</h3></div>
+          <div class="chart-box short"><canvas id="chBands"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">По ред за възлагане (EUR)</h3></div>
+          <div class="chart-box short"><canvas id="chProc"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3 class="card-title">По обект (Строителство / Доставки / Услуги)</h3></div>
+          <div class="chart-box short"><canvas id="chCtype"></canvas></div>
+        </div>
+      </div>
+    `;
+
+    makeBarChart('chMain', firstData.map(x => x.key), firstData.map(x => x.eur), {
+      horizontal: true, counts: firstData.map(x => x.cnt),
+      onClick: (evt, elems) => {
+        if (!elems.length) return;
+        const lbl = firstData[elems[0].index].key;
+        if (state.tab === 'it' || state.tab === 'design') {
+          const idx = DICTS.subcats.indexOf(lbl);
+          if (idx >= 0) { state.subcatIdx = String(idx); document.getElementById('fSubcat').value = state.subcatIdx; applyFilters(); }
+        } else if (state.tab === 'green') {
+          state.greenTagFilter = (state.greenTagFilter === lbl) ? '' : lbl; applyFilters();
+        } else {
+          const idx = DICTS.cats.indexOf(lbl);
+          if (idx >= 0) { state.catIdx = String(idx); document.getElementById('fCat').value = state.catIdx; refreshSubcatDropdown(); applyFilters(); }
+        }
+      }
+    });
+
+    makeBarChart('chOrgs', topOrgs.map(x => x.key.length > 36 ? x.key.slice(0, 35) + '…' : x.key), topOrgs.map(x => x.eur), {
+      horizontal: true, counts: topOrgs.map(x => x.cnt),
+      onClick: (evt, elems) => {
+        if (!elems.length) return;
+        const name = topOrgs[elems[0].index].key;
+        const idx = ORGS.findIndex(o => o.short_name === name);
+        if (idx >= 0) { state.orgIdx = String(idx); document.getElementById('fOrg').value = state.orgIdx; applyFilters(); }
+      }
+    });
+
+    makeBarChart('chTimeline', months.map(m => m.slice(2)), months.map(m => mEur[m]), {
+      horizontal: false, counts: months.map(m => mCnt[m]),
+      colors: months.map(m => m.startsWith('2026') ? '#94a3b8' : '#38bdf8'),
+    });
+
+    makeBarChart('chGroup', byGroup.map(x => x.key), byGroup.map(x => x.eur), {
+      horizontal: true, counts: byGroup.map(x => x.cnt),
+      onClick: (evt, elems) => {
+        if (!elems.length) return;
+        const g = byGroup[elems[0].index].key;
+        state.group = (state.group === g) ? '' : g;
+        document.getElementById('fGroup').value = state.group;
+        applyFilters();
+      }
+    });
+
+    makeBarChart('chBands', bands.map(b => b.label), bands.map(b => b.cnt), {
+      horizontal: false, isCount: true,
+      colors: ['#64748b', '#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#fb7185'],
+    });
+
+    makeDoughnut('chProc', byPgrp.map(x => x.key), byPgrp.map(x => x.eur), byPgrp.map(x => x.cnt));
+    makeDoughnut('chCtype', byCtype.map(x => x.key), byCtype.map(x => x.eur), byCtype.map(x => x.cnt));
+  }
+
+  function renderTable() {
+    const total = filteredRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    const start = (state.page - 1) * state.pageSize;
+    const slice = filteredRows.slice(start, start + state.pageSize);
+
+    document.getElementById('tableTitle').textContent = `Планирани поръчки за 2027 г. (${fmtInt(total)} резултата)`;
+    const tbody = document.getElementById('procTbody');
+
+    if (!slice.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted);">Няма поръчки, отговарящи на зададените филтри.</td></tr>';
+    } else {
+      tbody.innerHTML = slice.map((r, idx) => {
+        const o = ORGS[r[0]];
+        const f = r[18];
+        const badges = [];
+        if (f & FLAG_IT) badges.push('<span class="badge b-blue">ИТ</span>');
+        if (f & FLAG_GREEN) badges.push('<span class="badge b-green">Зелено</span>');
+        if (f & FLAG_DESIGN) badges.push('<span class="badge b-purple">Проектиране</span>');
+        if (f & FLAG_ZZKI_DIRECT) badges.push('<span class="badge b-rose">ЗЗКИ</span>');
+        else if (f & FLAG_ZZKI_ORG) badges.push('<span class="badge b-amber">Сигурност</span>');
+        if (r[21]) {
+          r[21].split('|').slice(0, 3).forEach(t => {
+            if (!t.includes('ЗЗКИ')) badges.push(`<span class="badge b-slate">${esc(t)}</span>`);
+          });
+        }
+        const xlsxHref = makeXlsxHref(o.local_xlsx_path);
+        return `<tr data-row="${start + idx}">
+          <td>
+            <div style="font-weight:700;max-width:220px;">${esc(o.short_name)}</div>
+            <div class="td-sub">${esc(o.group_label)}</div>
+          </td>
+          <td class="td-name">
+            <div class="td-title" title="${esc(r[1])}">${esc(r[1])}</div>
+            ${r[2] ? `<div class="td-sub" title="${esc(r[2])}">${esc(r[2].slice(0, 95))}${r[2].length > 95 ? '…' : ''}</div>` : ''}
+            ${badges.length ? `<div class="tags-row">${badges.join('')}</div>` : ''}
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:12.5px;">${esc(DICTS.cats[r[3]])}</div>
+            <div class="td-sub">${esc(DICTS.subcats[r[4]])}</div>
+            <div class="td-sub"><code>${esc(r[6] || '—')}</code> ${esc((r[7] || '').slice(0, 42))}</div>
+          </td>
+          <td class="td-eur num">${fmtEurFull(r[9])}</td>
+          <td>
+            <div style="font-size:12px;font-weight:600;">${esc(DICTS.procs[r[10]])}</div>
+            <div class="td-sub">${esc(DICTS.funds[r[12]])} • Осиг.: ${r[13] === 1 ? 'Да' : (r[13] === 0 ? 'Не' : '—')}</div>
+          </td>
+          <td style="white-space:nowrap;">
+            <div class="num" style="font-weight:600;">${esc(r[14] || '—')}</div>
+            <div class="td-sub">Срок: ${esc(r[16] || '—')}</div>
+          </td>
+          <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <a class="link-pill" href="${esc(o.buyer_url)}" target="_blank" rel="noopener">ЦАИС ЕОП ↗</a>
+              ${xlsxHref ? `<a class="link-pill xlsx" href="${esc(xlsxHref)}" download>Excel ⬇</a>` : ''}
+              ${r[23] ? `<a class="link-pill" href="${esc(r[23])}" target="_blank" rel="noopener">Поръчка ↗</a>` : ''}
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    tbody.querySelectorAll('tr[data-row]').forEach(tr => {
+      tr.addEventListener('click', () => openModal(filteredRows[Number(tr.dataset.row)]));
+    });
+
+    document.getElementById('pagerInfo').textContent = total
+      ? `Показани ${fmtInt(start + 1)} – ${fmtInt(Math.min(start + state.pageSize, total))} от ${fmtInt(total)} поръчки`
+      : '0 резултата';
+    document.getElementById('pagerPage').textContent = `Стр. ${state.page} / ${totalPages}`;
+    document.getElementById('btnPrev').disabled = state.page <= 1;
+    document.getElementById('btnNext').disabled = state.page >= totalPages;
+  }
+
+  function openModal(r) {
+    if (!r) return;
+    const o = ORGS[r[0]];
+    const f = r[18];
+    const badges = [];
+    badges.push(`<span class="badge b-slate">№ ${r[22]} • ${esc(DICTS.ctypes[r[5]])}</span>`);
+    if (f & FLAG_IT) badges.push('<span class="badge b-blue">💻 ИТ и дигитализация</span>');
+    if (f & FLAG_GREEN) badges.push('<span class="badge b-green">🌿 Устойчиво / Зелено строителство</span>');
+    if (f & FLAG_DESIGN) badges.push('<span class="badge b-purple">📐 Проектиране и архитектура</span>');
+    if (f & FLAG_ZZKI_DIRECT) badges.push(`<span class="badge b-rose">🛡️ ЗЗКИ: ${esc(r[20])}</span>`);
+    else if (f & FLAG_ZZKI_ORG) badges.push('<span class="badge b-amber">🛡️ Структура по сигурността</span>');
+
+    document.getElementById('mBadges').innerHTML = badges.join('');
+    document.getElementById('mTitle').textContent = r[1];
+    document.getElementById('mExtra').innerHTML = r[2] ? `<strong>Допълнителна информация / Забележка:</strong> ${esc(r[2])}` : '';
+
+    document.getElementById('mGrid').innerHTML = `
+      <div class="detail-item"><div class="dl">Възложител</div><div class="dv">${esc(o.official_name)} (ЕИК: ${esc(o.eik)})</div></div>
+      <div class="detail-item"><div class="dl">Прогнозна стойност (EUR без ДДС)</div><div class="dv num" style="font-size:17px;color:var(--accent);">${fmtEurFull(r[9])}</div></div>
+      <div class="detail-item"><div class="dl">Семантична категория / Подкатегория</div><div class="dv">${esc(DICTS.cats[r[3]])} → ${esc(DICTS.subcats[r[4]])}</div></div>
+      <div class="detail-item"><div class="dl">Официален CPV код и описание</div><div class="dv"><code>${esc(r[6] || '—')}</code> — ${esc(r[7] || '—')} <br><span style="font-size:11.5px;color:var(--text-muted);">Раздел: ${esc(DICTS.cpv_divs[r[8]])}</span></div></div>
+      <div class="detail-item"><div class="dl">Ред за възлагане</div><div class="dv">${esc(DICTS.procs[r[10]])}</div></div>
+      <div class="detail-item"><div class="dl">Финансиране / Осигурено</div><div class="dv">${esc(DICTS.funds[r[12]])} • Осигурено: <strong>${r[13] === 1 ? 'Да' : (r[13] === 0 ? 'Не' : 'Непосочено')}</strong></div></div>
+      <div class="detail-item"><div class="dl">Планирана дата за обявяване / договор</div><div class="dv num">Обявяване: ${esc(r[14] || '—')} • Договор: ${esc(r[15] || '—')}</div></div>
+      <div class="detail-item"><div class="dl">Планиран срок за изпълнение</div><div class="dv">${esc(r[16] || '—')} ${r[17] ? `(~${r[17]} мес.)` : ''}</div></div>
+      <div class="detail-item"><div class="dl">План-график версия / дата</div><div class="dv">Версия ${o.plan_version || 1} • Публикуван: ${esc(o.published_date || '—')}</div></div>
+      <div class="detail-item"><div class="dl">Група институции / Град</div><div class="dv">${esc(o.group_label)} • ${esc(o.city || '—')}</div></div>
+    `;
+
+    const allTags = [...new Set([...(r[19] ? r[19].split('|') : []), ...(r[21] ? r[21].split('|') : [])])];
+    document.getElementById('mTags').innerHTML = allTags.map(t => `<span class="badge b-slate"># ${esc(t)}</span>`).join('');
+
+    const xlsxHref = makeXlsxHref(o.local_xlsx_path);
+    document.getElementById('mActions').innerHTML = `
+      <a class="btn btn-primary" href="${esc(o.buyer_url)}" target="_blank" rel="noopener">Отвори Профил на купувача в ЦАИС ЕОП ↗</a>
+      ${r[23] ? `<a class="btn" href="${esc(r[23])}" target="_blank" rel="noopener">Отвори обявената поръчка ↗</a>` : ''}
+      ${xlsxHref ? `<a class="btn" href="${esc(xlsxHref)}" download>⬇ Свали оригинален Excel (.xlsx)</a>` : ''}
+    `;
+    document.getElementById('detailModal').classList.add('open');
+  }
+
+  function renderOrgsTab() {
+    const q = (document.getElementById('orgSearch').value || '').trim().toLowerCase();
+    const grp = document.getElementById('orgGroupFilter').value;
+    const st = document.getElementById('orgStatusFilter').value;
+
+    const list = ORGS.filter(o => {
+      if (grp && o.group_label !== grp) return false;
+      if (st === 'published' && !o.has_2027_plan) return false;
+      if (st === 'missing' && o.has_2027_plan) return false;
+      if (q && !(o.short_name + ' ' + o.official_name + ' ' + o.eik + ' ' + o.city).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => (b.has_2027_plan - a.has_2027_plan) || (b.total_eur - a.total_eur));
+
+    const pub = list.filter(o => o.has_2027_plan).length;
+    const miss = list.length - pub;
+    const sumEur = list.reduce((s, o) => s + o.total_eur, 0);
+    const sumItems = list.reduce((s, o) => s + o.item_count, 0);
+
+    document.getElementById('orgKpiGrid').innerHTML = `
+      <div class="kpi-card" style="--kpi-color:var(--green)"><div class="kpi-title">Публикували 2027 план</div><div class="kpi-val num">${pub} / ${list.length}</div><div class="kpi-sub">${list.length ? Math.round(pub*100/list.length) : 0}% покритие</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--rose)"><div class="kpi-title">Без публикуван 2027 план</div><div class="kpi-val num">${miss}</div><div class="kpi-sub">Към датата на извличане</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--accent)"><div class="kpi-title">Общ планиран бюджет</div><div class="kpi-val num">${fmtEurShort(sumEur)}</div><div class="kpi-sub num">${fmtInt(sumItems)} поръчки</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--accent-2)"><div class="kpi-title">Локални Excel файлове</div><div class="kpi-val num">${pub}</div><div class="kpi-sub">В папка raw/plans_2027/</div></div>
+    `;
+
+    const tbody = document.getElementById('orgsTbody');
+    tbody.innerHTML = list.map(o => {
+      const idx = ORGS.indexOf(o);
+      const xlsxHref = makeXlsxHref(o.local_xlsx_path);
+      return `<tr data-orgidx="${idx}">
+        <td>
+          <div style="font-weight:700;">${esc(o.short_name)} ${o.is_security_org ? '<span class="badge b-amber">Сигурност</span>' : ''}</div>
+          <div class="td-sub">ЕИК: ${esc(o.eik)} • Партида: ${esc(o.batch_number || '—')} • ${esc(o.city || '')}</div>
+        </td>
+        <td><span class="badge b-slate">${esc(o.group_label)}</span></td>
+        <td>${o.has_2027_plan
+          ? `<span class="badge b-green">✓ Публикуван (v${o.plan_version})</span><div class="td-sub">${esc(o.published_date)}</div>`
+          : `<span class="badge b-rose">✕ Няма 2027 план</span>`}</td>
+        <td class="td-eur num">${fmtInt(o.item_count)}</td>
+        <td class="td-eur num">${o.has_2027_plan ? fmtEurShort(o.total_eur) : '—'}</td>
+        <td class="td-eur num">${o.it_eur ? fmtEurShort(o.it_eur) : '—'}</td>
+        <td class="td-eur num">${o.green_eur ? fmtEurShort(o.green_eur) : '—'}</td>
+        <td class="td-eur num">${o.design_eur ? fmtEurShort(o.design_eur) : '—'}</td>
+        <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+          <a class="link-pill" href="${esc(o.buyer_url)}" target="_blank" rel="noopener">ЦАИС ЕОП ↗</a>
+          ${xlsxHref ? ` <a class="link-pill xlsx" href="${esc(xlsxHref)}" download>Excel (${o.xlsx_size_kb} KB) ⬇</a>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('tr[data-orgidx]').forEach(tr => tr.addEventListener('click', () => {
+      const o = ORGS[Number(tr.dataset.orgidx)];
+      if (!o.has_2027_plan) return;
+      state.orgIdx = tr.dataset.orgidx;
+      document.getElementById('fOrg').value = state.orgIdx;
+      switchTab('overview');
+    }));
+  }
+
+  function renderPinsTab() {
+    const q = (document.getElementById('pinSearch').value || '').trim().toLowerCase();
+    document.getElementById('btnPinModeEforms').classList.toggle('active', state.pinMode === 'eforms');
+    document.getElementById('btnPinModeOrg').classList.toggle('active', state.pinMode === 'org');
+    document.getElementById('btnPinModeEforms').textContent = `Национални eForms 2026 (${EFORMS_PINS.length})`;
+    document.getElementById('btnPinModeOrg').textContent = `Детайлни по възложител (${PINS.length})`;
+
+    const thead = document.getElementById('pinsThead');
+    const tbody = document.getElementById('pinsTbody');
+
+    if (state.pinMode === 'eforms') {
+      const list = EFORMS_PINS.filter(p => !q || (p.buyer_name + ' ' + p.form_type_label + ' ' + p.ted_number + ' ' + p.special_number).toLowerCase().includes(q));
+      const uniqueBuyers = new Set(list.map(p => p.buyer_name)).size;
+      const defCnt = list.filter(p => p.is_defense_pin).length;
+      const formCounts = {};
+      list.forEach(p => { formCounts[p.form_type_label] = (formCounts[p.form_type_label] || 0) + 1; });
+      const topForm = Object.entries(formCounts).sort((a, b) => b[1] - a[1])[0];
+
+      document.getElementById('pinKpiGrid').innerHTML = `
+        <div class="kpi-card" style="--kpi-color:var(--accent)"><div class="kpi-title">Национални eForms ОПИ (2026)</div><div class="kpi-val num">${fmtInt(list.length)}</div><div class="kpi-sub">От ${uniqueBuyers} възложители в цяла България</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--accent-2)"><div class="kpi-title">Най-чест формуляр</div><div class="kpi-val num" style="font-size:15px;">${esc(topForm ? topForm[0].split('–')[0] : '—')}</div><div class="kpi-sub">${esc(topForm ? `${topForm[0]} (${topForm[1]} бр.)` : '')}</div></div>
+        <div class="kpi-card" style="--kpi-color:var(--rose)"><div class="kpi-title">Отбрана и сигурност (EF6/EF9/F16)</div><div class="kpi-val num">${fmtInt(defCnt)}</div><div class="kpi-sub">Специализирани предварителни обявления</div></div>
+      `;
+
+      thead.innerHTML = '<tr><th>Дата TED/РОП</th><th>Възложител</th><th>Тип формуляр (eForms / TED)</th><th>TED №</th><th>ЦАИС №</th><th>Връзки</th></tr>';
+      tbody.innerHTML = list.length ? list.map(p => `
+        <tr>
+          <td class="num" style="white-space:nowrap;">${esc(p.publish_date || '—')}</td>
+          <td style="font-weight:700;">${esc(p.buyer_name)}</td>
+          <td>${p.is_defense_pin ? '<span class="badge b-rose">Отбрана</span> ' : ''}<span style="font-weight:600;">${esc(p.form_type_label)}</span></td>
+          <td class="num"><code>${esc(p.ted_number || '—')}</code></td>
+          <td class="num"><code>${esc(p.special_number || '—')}</code></td>
+          <td style="white-space:nowrap;">
+            ${p.eop_url ? `<a class="link-pill" href="${esc(p.eop_url)}" target="_blank" rel="noopener">ЦАИС ЕОП ↗</a>` : ''}
+            ${p.ted_url ? ` <a class="link-pill xlsx" href="${esc(p.ted_url)}" target="_blank" rel="noopener">TED EU ↗</a>` : ''}
+          </td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Няма намерени eForms обявления.</td></tr>';
+      return;
+    }
+
+    const list = PINS.filter(p => !q || (p.subject + ' ' + p.org_short + ' ' + p.cpv_code + ' ' + p.category).toLowerCase().includes(q));
+    const sumVal = list.reduce((s, p) => s + (p.estimated_value || 0), 0);
+    const euCnt = list.filter(p => p.is_eu_financed).length;
+    const uniqueOrgs = new Set(list.map(p => p.organization_id)).size;
+
+    document.getElementById('pinKpiGrid').innerHTML = `
+      <div class="kpi-card" style="--kpi-color:var(--accent)"><div class="kpi-title">Обявления по чл. 23 (2026–2027)</div><div class="kpi-val num">${fmtInt(list.length)}</div><div class="kpi-sub">От ${uniqueOrgs} организации</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--accent-2)"><div class="kpi-title">Обща обявена стойност</div><div class="kpi-val num">${fmtEurShort(sumVal)}</div><div class="kpi-sub">Вкл. периодични индикативни обявления</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--purple)"><div class="kpi-title">Със средства от ЕС</div><div class="kpi-val num">${euCnt}</div><div class="kpi-sub">${list.length ? Math.round(euCnt*100/list.length) : 0}% от обявленията</div></div>
+    `;
+
+    thead.innerHTML = '<tr><th>Дата TED</th><th>Възложител</th><th>Предмет на предварителното обявление</th><th>Категория / CPV</th><th>Обект / ЕС</th><th style="text-align:right;">Прогнозна сума</th><th>Връзка</th></tr>';
+    tbody.innerHTML = list.length ? list.map(p => `
+      <tr>
+        <td class="num" style="white-space:nowrap;">${esc(p.ted_publish_date || '—')}</td>
+        <td><div style="font-weight:700;">${esc(p.org_short)}</div><div class="td-sub">${esc(p.org_group)}</div></td>
+        <td class="td-name"><div style="font-weight:600;">${esc(p.subject)}</div></td>
+        <td><div style="font-weight:600;">${esc(p.category)}</div><div class="td-sub">${esc(p.subcategory)} • <code>${esc(p.cpv_code || '—')}</code></div></td>
+        <td>${esc(p.contract_type)} ${p.is_eu_financed ? '<span class="badge b-purple">ЕС</span>' : ''}</td>
+        <td class="td-eur num">${p.estimated_value ? fmtEurFull(p.estimated_value) : '—'}</td>
+        <td><a class="link-pill" href="${esc(p.buyer_url)}" target="_blank" rel="noopener">Профил ↗</a></td>
+      </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Няма намерени обявления по чл. 23 ЗОП.</td></tr>';
+  }
+
+  function renderMcTab() {
+    const q = (document.getElementById('mcSearch').value || '').trim().toLowerCase();
+    const list = MC_LIST.filter(m => {
+      if (state.mcRosterOnly && !m.in_tracked_roster) return false;
+      if (state.mcTheme === 'it' && !m.is_it) return false;
+      if (state.mcTheme === 'green' && !m.is_green) return false;
+      if (state.mcTheme === 'design' && !m.is_design) return false;
+      if (state.mcTheme === 'zzki' && !m.is_zzki) return false;
+      if (state.mcTheme === 'eu' && !m.is_eu_funded) return false;
+      if (q && !(m.name + ' ' + m.buyer_name + ' ' + m.cpv_code + ' ' + m.category + ' ' + m.subcategory + ' ' + m.special_number).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const itCnt = list.filter(m => m.is_it).length;
+    const grCnt = list.filter(m => m.is_green).length;
+    const desCnt = list.filter(m => m.is_design).length;
+    const rosterCnt = list.filter(m => m.in_tracked_roster).length;
+
+    document.getElementById('mcKpiGrid').innerHTML = `
+      <div class="kpi-card" style="--kpi-color:var(--accent)"><div class="kpi-title">Пазарни консултации (H2 2026)</div><div class="kpi-val num">${fmtInt(list.length)}</div><div class="kpi-sub">От нашите ${ORGS.length} организации: ${fmtInt(rosterCnt)}</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--accent-2)"><div class="kpi-title">ИТ и дигитализация</div><div class="kpi-val num">${fmtInt(itCnt)}</div><div class="kpi-sub">Предстоящи ИТ процедури</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--green)"><div class="kpi-title">Зелено / Еко</div><div class="kpi-val num">${fmtInt(grCnt)}</div><div class="kpi-sub">Вкл. ЦАИС ЕОП еко флагове</div></div>
+      <div class="kpi-card" style="--kpi-color:var(--purple)"><div class="kpi-title">Проектиране и архитектура</div><div class="kpi-val num">${fmtInt(desCnt)}</div><div class="kpi-sub">Инженерни и архитектурни консултации</div></div>
+    `;
+
+    const pageSize = 50;
+    const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    if (state.mcPage > totalPages) state.mcPage = totalPages;
+    const start = (state.mcPage - 1) * pageSize;
+    const slice = list.slice(start, start + pageSize);
+
+    document.getElementById('mcTbody').innerHTML = slice.length ? slice.map(m => {
+      const badges = [];
+      if (m.is_it) badges.push('<span class="badge b-blue">ИТ</span>');
+      if (m.is_green) badges.push('<span class="badge b-green">Зелено</span>');
+      if (m.is_design) badges.push('<span class="badge b-purple">Проектиране</span>');
+      if (m.zzki_level === 'direct') badges.push('<span class="badge b-rose">ЗЗКИ/Отбрана</span>');
+      else if (m.is_zzki) badges.push('<span class="badge b-amber">Сигурност</span>');
+      if (m.is_eu_funded) badges.push('<span class="badge b-purple">ЕС</span>');
+      if (m.is_innovative) badges.push('<span class="badge b-blue">Иновативна</span>');
+      if (m.in_tracked_roster) badges.push('<span class="badge b-slate">Топ 295</span>');
+      return `<tr>
+        <td class="num" style="white-space:nowrap;">
+          <div style="font-weight:700;">${esc(m.publication_date || '—')}</div>
+          ${m.deadline ? `<div class="td-sub">Срок: ${esc(m.deadline)}</div>` : ''}
+        </td>
+        <td>
+          <div style="font-weight:700;max-width:230px;">${esc(m.buyer_name)}</div>
+          <div class="td-sub">${esc(m.buyer_group)}</div>
+        </td>
+        <td class="td-name"><div style="font-weight:600;">${esc(m.name)}</div><div class="td-sub"><code>${esc(m.special_number)}</code></div></td>
+        <td><div style="font-weight:600;">${esc(m.category)}</div><div class="td-sub">${esc(m.subcategory)} • <code>${esc(m.cpv_code || '—')}</code></div></td>
+        <td><div class="tags-row">${badges.join('') || '<span class="td-sub">—</span>'}</div></td>
+        <td style="white-space:nowrap;">
+          ${m.eop_url ? `<a class="link-pill" href="${esc(m.eop_url)}" target="_blank" rel="noopener">Консултация ↗</a>` : ''}
+          ${m.buyer_url ? `<div style="margin-top:4px;"><a class="link-pill xlsx" href="${esc(m.buyer_url)}" target="_blank" rel="noopener">Профил ↗</a></div>` : ''}
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Няма пазарни консултации по избраните филтри.</td></tr>';
+
+    document.getElementById('mcPagerInfo').textContent = list.length
+      ? `Показани ${fmtInt(start + 1)} – ${fmtInt(Math.min(start + pageSize, list.length))} от ${fmtInt(list.length)} консултации`
+      : '0 резултата';
+    document.getElementById('mcPagerPage').textContent = `Стр. ${state.mcPage} / ${totalPages}`;
+    document.getElementById('btnMcPrev').disabled = state.mcPage <= 1;
+    document.getElementById('btnMcNext').disabled = state.mcPage >= totalPages;
+  }
+
+  let lastCompList = [];
+
+  function renderComplianceTab() {
+    destroyCharts();
+    const pubOrgs = ORGS.filter(o => o.has_2027_plan);
+    const missOrgs = ORGS.filter(o => !o.has_2027_plan);
+    const updOrgs = pubOrgs.filter(o => (o.plan_version || 1) >= 2);
+    const totalEur = pubOrgs.reduce((s, o) => s + o.total_eur, 0);
+    const totalItems = pubOrgs.reduce((s, o) => s + o.item_count, 0);
+    const pctAll = ORGS.length ? ((pubOrgs.length / ORGS.length) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+    document.getElementById('compKpiGrid').innerHTML = `
+      <div class="kpi-card" style="--kpi-color:var(--green)">
+        <div class="kpi-title">Подали 2027 план-график</div>
+        <div class="kpi-val num">${fmtInt(pubOrgs.length)} / ${fmtInt(ORGS.length)}</div>
+        <div class="kpi-sub">${pctAll}% общо покритие по чл. 230а ЗОП</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--rose)">
+        <div class="kpi-title">НЕподали (след 30.11.2026 г.)</div>
+        <div class="kpi-val num" style="color:var(--rose);">${fmtInt(missOrgs.length)}</div>
+        <div class="kpi-sub">${((missOrgs.length / Math.max(1, ORGS.length)) * 100).toFixed(1).replace('.', ',')}% без публикуван план за 2027 г.</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--accent)">
+        <div class="kpi-title">Общ обявен бюджет (${fmtInt(pubOrgs.length)} подали)</div>
+        <div class="kpi-val num">${fmtEurShort(totalEur)}</div>
+        <div class="kpi-sub num">${fmtInt(totalItems)} планирани поръчки без ДДС</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--amber)">
+        <div class="kpi-title">Вече актуализирани (версия v2+)</div>
+        <div class="kpi-val num">${fmtInt(updOrgs.length)}</div>
+        <div class="kpi-sub">Организации с текуща актуализация на плана</div>
+      </div>
+    `;
+
+    // Aggregate per group
+    const gMap = new Map();
+    ORGS.forEach(o => {
+      const g = gMap.get(o.group_label) || { label: o.group_label, total: 0, pub: 0, miss: [], items: 0, eur: 0 };
+      g.total++;
+      if (o.has_2027_plan) { g.pub++; g.items += o.item_count; g.eur += o.total_eur; }
+      else g.miss.push(o);
+      gMap.set(o.group_label, g);
+    });
+    const groups = [...gMap.values()].sort((a, b) => b.eur - a.eur);
+
+    document.getElementById('btnCompClearGroup').classList.toggle('hidden', !state.compGroup);
+
+    const gTbody = document.getElementById('compGroupTbody');
+    gTbody.innerHTML = groups.map(g => {
+      const pct = g.total ? (g.pub / g.total) * 100 : 0;
+      const pctTxt = pct.toFixed(1).replace('.', ',') + '%';
+      const barColor = pct >= 100 ? 'var(--green)' : (pct >= 85 ? 'var(--amber)' : 'var(--rose)');
+      const activeStyle = state.compGroup === g.label ? 'background:rgba(56,189,248,0.12);' : '';
+      const missHtml = g.miss.length
+        ? g.miss.map(m => `<a class="miss-chip" href="${esc(m.buyer_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Провери в ЦАИС ЕОП (ЕИК: ${esc(m.eik)})">${esc(m.short_name)} ↗</a>`).join('')
+        : '<span class="badge b-green">✓ 100% подали</span>';
+      return `<tr data-glabel="${esc(g.label)}" style="${activeStyle}">
+        <td style="font-weight:700;">${esc(g.label)}</td>
+        <td class="num" style="text-align:center;font-weight:700;">${g.pub} / ${g.total}</td>
+        <td class="num" style="text-align:center;">${g.miss.length ? `<span class="badge b-rose">${g.miss.length}</span>` : '<span class="badge b-green">0</span>'}</td>
+        <td>
+          <div class="prog-wrap">
+            <div class="prog-track"><div class="prog-fill" style="width:${pct.toFixed(1)}%;background:${barColor};"></div></div>
+            <span class="num" style="font-weight:700;font-size:12px;min-width:44px;text-align:right;">${pctTxt}</span>
+          </div>
+        </td>
+        <td class="td-eur num">${fmtInt(g.items)}</td>
+        <td class="td-eur num">${fmtEurShort(g.eur)}</td>
+        <td style="max-width:460px;">${missHtml}</td>
+      </tr>`;
+    }).join('');
+
+    gTbody.querySelectorAll('tr[data-glabel]').forEach(tr => tr.addEventListener('click', () => {
+      const gl = tr.dataset.glabel;
+      state.compGroup = (state.compGroup === gl) ? '' : gl;
+      document.getElementById('compGroupSelect').value = state.compGroup;
+      renderComplianceTab();
+    }));
+
+    document.getElementById('compGroupTfoot').innerHTML = `<tr>
+      <td>ОБЩО (${groups.length} групи)</td>
+      <td class="num" style="text-align:center;">${pubOrgs.length} / ${ORGS.length}</td>
+      <td class="num" style="text-align:center;"><span class="badge b-rose">${missOrgs.length}</span></td>
+      <td class="num">${pctAll}%</td>
+      <td class="td-eur num">${fmtInt(totalItems)}</td>
+      <td class="td-eur num">${fmtEurShort(totalEur)}</td>
+      <td>${missOrgs.length} организации без план за 2027 г.</td>
+    </tr>`;
+
+    // Compliance % horizontal bar chart (sorted lowest compliance first so gaps stand out!)
+    const byPct = [...groups].sort((a, b) => (a.pub / a.total) - (b.pub / b.total));
+    const el = document.getElementById('chCompliance');
+    if (el && typeof Chart !== 'undefined') {
+      const cc = getChartColors();
+      const pctVals = byPct.map(g => Number(((g.pub / g.total) * 100).toFixed(1)));
+      const compLabelsPlugin = {
+        id: 'compPctLabels',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const meta = chart.getDatasetMeta(0);
+          ctx.save();
+          ctx.fillStyle = cc.text;
+          ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif';
+          meta.data.forEach((bar, i) => {
+            const g = byPct[i];
+            const txt = `${pctVals[i].toFixed(1).replace('.', ',')}% (${g.pub}/${g.total}${g.miss.length ? ', -' + g.miss.length : ''})`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText(txt, bar.x + 6, bar.y);
+          });
+          ctx.restore();
+        }
+      };
+      charts['chCompliance'] = new Chart(el.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: byPct.map(g => g.label),
+          datasets: [{
+            label: 'Покритие (%)',
+            data: pctVals,
+            backgroundColor: pctVals.map(p => p >= 100 ? '#34d399' : (p >= 85 ? '#fbbf24' : '#fb7185')),
+            borderRadius: 6,
+            maxBarThickness: 24,
+          }]
+        },
+        plugins: [compLabelsPlugin],
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          layout: { padding: { right: 135, left: 4, top: 4, bottom: 4 } },
+          onClick: (evt, elems) => {
+            if (!elems.length) return;
+            const gl = byPct[elems[0].index].label;
+            state.compGroup = (state.compGroup === gl) ? '' : gl;
+            document.getElementById('compGroupSelect').value = state.compGroup;
+            renderComplianceTab();
+          },
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { min: 0, max: 100, ticks: { color: cc.text, callback: v => v + '%' }, grid: { color: cc.grid } },
+            y: { ticks: { color: cc.text, autoSkip: false, font: { size: 11.5, weight: '500' } }, grid: { display: false } },
+          }
+        }
+      });
+    }
+
+    // Detail list (Missing / Submitted / Updated v2+)
+    document.getElementById('btnCompMissing').classList.toggle('active', state.compMode === 'missing');
+    document.getElementById('btnCompSubmitted').classList.toggle('active', state.compMode === 'submitted');
+    document.getElementById('btnCompUpdated').classList.toggle('active', state.compMode === 'updated');
+    document.getElementById('btnCompMissing').textContent = `🚨 Неподали (${missOrgs.length})`;
+    document.getElementById('btnCompSubmitted').textContent = `✅ Подали (${pubOrgs.length})`;
+    document.getElementById('btnCompUpdated').textContent = `🔄 Актуализирани v2+ (${updOrgs.length})`;
+
+    const q = (document.getElementById('compSearch').value || '').trim().toLowerCase();
+    let list = state.compMode === 'missing' ? missOrgs : (state.compMode === 'updated' ? updOrgs : pubOrgs);
+    if (state.compGroup) list = list.filter(o => o.group_label === state.compGroup);
+    if (q) list = list.filter(o => (o.short_name + ' ' + o.official_name + ' ' + o.eik + ' ' + o.city + ' ' + o.group_label).toLowerCase().includes(q));
+    list = [...list].sort((a, b) => state.compMode === 'missing'
+      ? (a.group_label.localeCompare(b.group_label, 'bg') || a.short_name.localeCompare(b.short_name, 'bg'))
+      : (b.total_eur - a.total_eur));
+    lastCompList = list;
+
+    const titleMap = {
+      missing: `🚨 Организации БЕЗ публикуван план-график за 2027 г. (${list.length})`,
+      submitted: `✅ Организации С публикуван план-график за 2027 г. (${list.length})`,
+      updated: `🔄 Организации с актуализирана версия (v2+) за 2027 г. (${list.length})`,
+    };
+    document.getElementById('compListTitle').textContent = titleMap[state.compMode] + (state.compGroup ? ` — ${state.compGroup}` : '');
+
+    const tbody = document.getElementById('compListTbody');
+    tbody.innerHTML = list.length ? list.map(o => {
+      const idx = ORGS.indexOf(o);
+      const xlsxHref = makeXlsxHref(o.local_xlsx_path);
+      return `<tr data-comporg="${idx}">
+        <td>
+          <div style="font-weight:700;">${esc(o.short_name)}</div>
+          <div class="td-sub">${esc(o.official_name)}</div>
+        </td>
+        <td><span class="badge b-slate">${esc(o.group_label)}</span></td>
+        <td><div class="num" style="font-weight:600;">${esc(o.eik || '—')}</div><div class="td-sub">${esc(o.city || '—')}</div></td>
+        <td>${o.has_2027_plan
+          ? `<span class="badge b-green">✓ Подаден (v${o.plan_version})</span><div class="td-sub">${esc(o.published_date)}</div>`
+          : `<span class="badge b-rose">✕ Неподаден (2027)</span>`}</td>
+        <td class="td-eur num">${o.has_2027_plan ? fmtInt(o.item_count) : '0'}</td>
+        <td class="td-eur num">${o.has_2027_plan ? fmtEurShort(o.total_eur) : '—'}</td>
+        <td class="num">${esc(o.batch_number || '—')}</td>
+        <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+          <a class="link-pill" href="${esc(o.buyer_url)}" target="_blank" rel="noopener">ЦАИС ЕОП ↗</a>
+          ${xlsxHref ? ` <a class="link-pill xlsx" href="${esc(xlsxHref)}" download>Excel ⬇</a>` : ''}
+        </td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);">Няма организации по избраните критерии.</td></tr>';
+
+    tbody.querySelectorAll('tr[data-comporg]').forEach(tr => tr.addEventListener('click', () => {
+      const o = ORGS[Number(tr.dataset.comporg)];
+      if (!o.has_2027_plan) return;
+      state.orgIdx = tr.dataset.comporg;
+      document.getElementById('fOrg').value = state.orgIdx;
+      switchTab('overview');
+    }));
+  }
+
+  function exportComplianceCsv() {
+    const cols = ['Организация','Официално име','Група','ЕИК','Партида','Град','Статус 2027','Версия','Дата публикуване','Брой поръчки','Бюджет 2027 EUR','ЦАИС ЕОП'];
+    const escCsv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [cols.map(escCsv).join(',')];
+    lastCompList.forEach(o => {
+      lines.push([
+        o.short_name, o.official_name, o.group_label, o.eik, o.batch_number || '', o.city,
+        o.has_2027_plan ? 'Подаден' : 'Неподаден', o.plan_version || '', o.published_date || '',
+        o.item_count, o.total_eur, o.buyer_url
+      ].map(escCsv).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `otchetnost_230a_2027_${state.compMode}_${lastCompList.length}.csv`;
+    a.click();
+  }
+
+  function renderAll() {
+    const isProcTab = !['compliance', 'orgs', 'pins', 'mc'].includes(state.tab);
+    document.getElementById('filterPanel').classList.toggle('hidden', !isProcTab);
+    document.getElementById('procurementView').classList.toggle('hidden', !isProcTab);
+    document.getElementById('complianceView').classList.toggle('hidden', state.tab !== 'compliance');
+    document.getElementById('orgsView').classList.toggle('hidden', state.tab !== 'orgs');
+    document.getElementById('pinsView').classList.toggle('hidden', state.tab !== 'pins');
+    document.getElementById('mcView').classList.toggle('hidden', state.tab !== 'mc');
+    document.getElementById('tabContextArea').classList.toggle('hidden', !isProcTab);
+
+    if (isProcTab) {
+      renderActiveFiltersBar();
+      renderContextArea();
+      renderKPIs();
+      renderCharts();
+      renderTable();
+    } else if (state.tab === 'compliance') {
+      renderActiveFiltersBar();
+      renderComplianceTab();
+    } else if (state.tab === 'orgs') {
+      renderActiveFiltersBar();
+      renderOrgsTab();
+    } else if (state.tab === 'pins') {
+      renderActiveFiltersBar();
+      renderPinsTab();
+    } else if (state.tab === 'mc') {
+      renderActiveFiltersBar();
+      renderMcTab();
+    }
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    state.subcatIdx = '';
+    state.greenTagFilter = '';
+    document.getElementById('fSubcat').value = '';
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    refreshSubcatDropdown();
+    applyFilters();
+  }
+
+  // Export filtered slice to UTF-8 BOM CSV
+  function exportFilteredCsv() {
+    const cols = ['Възложител','Група','ЕИК','Предмет','Доп.информация','Категория','Подкатегория','Обект','CPV код','CPV описание','Стойност EUR без ДДС','Ред за възлагане','Финансиране','Осигурено','Дата обявяване','Дата договор','Срок','Зелено','ЗЗКИ','ЦАИС ЕОП','Локален Excel'];
+    const escCsv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [cols.map(escCsv).join(',')];
+    filteredRows.forEach(r => {
+      const o = ORGS[r[0]];
+      const f = r[18];
+      lines.push([
+        o.short_name, o.group_label, o.eik, r[1], r[2], DICTS.cats[r[3]], DICTS.subcats[r[4]],
+        DICTS.ctypes[r[5]], r[6], r[7], r[9], DICTS.procs[r[10]], DICTS.funds[r[12]],
+        r[13] === 1 ? 'Да' : (r[13] === 0 ? 'Не' : ''), r[14], r[15], r[16],
+        (f & FLAG_GREEN) ? r[19] : '', (f & FLAG_ZZKI_DIRECT) ? r[20] : ((f & FLAG_ZZKI_ORG) ? 'Структура сигурност' : ''),
+        o.buyer_url, o.local_xlsx_path
+      ].map(escCsv).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `op_2027_${state.tab}_${filteredRows.length}.csv`;
+    a.click();
+  }
+
+  // Wire events
+  document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+  let searchTimer = null;
+  document.getElementById('fSearch').addEventListener('input', e => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { state.search = e.target.value; applyFilters(); }, 160);
+  });
+  document.getElementById('fGroup').addEventListener('change', e => { state.group = e.target.value; applyFilters(); });
+  document.getElementById('fOrg').addEventListener('change', e => { state.orgIdx = e.target.value; applyFilters(); });
+  document.getElementById('fCat').addEventListener('change', e => { state.catIdx = e.target.value; refreshSubcatDropdown(); applyFilters(); });
+  document.getElementById('fSubcat').addEventListener('change', e => { state.subcatIdx = e.target.value; applyFilters(); });
+  document.getElementById('fCpvDiv').addEventListener('change', e => { state.cpvDivIdx = e.target.value; applyFilters(); });
+  document.getElementById('fCtype').addEventListener('change', e => { state.ctypeIdx = e.target.value; applyFilters(); });
+  document.getElementById('fPgrp').addEventListener('change', e => { state.pgrpIdx = e.target.value; applyFilters(); });
+  document.getElementById('fFund').addEventListener('change', e => { state.fund = e.target.value; applyFilters(); });
+  document.getElementById('fQuarter').addEventListener('change', e => { state.quarter = e.target.value; applyFilters(); });
+  document.getElementById('fDur').addEventListener('change', e => { state.dur = e.target.value; applyFilters(); });
+  document.getElementById('fSort').addEventListener('change', e => { state.sort = e.target.value; applyFilters(); });
+  document.getElementById('fPageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.page = 1; renderTable(); });
+
+  document.getElementById('fMinEur').addEventListener('input', e => {
+    state.minEur = e.target.value;
+    document.querySelectorAll('#minEurPills .q-pill').forEach(p => p.classList.toggle('active', p.dataset.min === state.minEur));
+    applyFilters();
+  });
+  document.getElementById('fMaxEur').addEventListener('input', e => { state.maxEur = e.target.value; applyFilters(); });
+
+  document.querySelectorAll('#minEurPills .q-pill').forEach(p => p.addEventListener('click', () => {
+    state.minEur = p.dataset.min;
+    document.getElementById('fMinEur').value = state.minEur;
+    document.querySelectorAll('#minEurPills .q-pill').forEach(b => b.classList.toggle('active', b === p));
+    applyFilters();
+  }));
+
+  document.getElementById('fHideDirect').addEventListener('change', e => {
+    state.hideDirect = e.target.checked;
+    document.getElementById('lblHideDirect').classList.toggle('active', state.hideDirect);
+    applyFilters();
+  });
+
+  document.getElementById('btnPrev').addEventListener('click', () => { if (state.page > 1) { state.page--; renderTable(); } });
+  document.getElementById('btnNext').addEventListener('click', () => { state.page++; renderTable(); });
+
+  document.getElementById('btnBack').addEventListener('click', goBack);
+  document.addEventListener('keydown', e => {
+    if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); goBack(); }
+  });
+
+  document.getElementById('btnResetAll').addEventListener('click', () => {
+    Object.assign(state, { search:'', group:'', orgIdx:'', catIdx:'', subcatIdx:'', cpvDivIdx:'', ctypeIdx:'', pgrpIdx:'', fund:'', quarter:'', minEur:'', maxEur:'', hideDirect:false, dur:'', greenTagFilter:'' });
+    ['fSearch','fGroup','fOrg','fCat','fSubcat','fCpvDiv','fCtype','fPgrp','fFund','fQuarter','fMinEur','fMaxEur','fDur'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('fHideDirect').checked = false;
+    document.getElementById('lblHideDirect').classList.remove('active');
+    document.querySelectorAll('#minEurPills .q-pill').forEach(p => p.classList.toggle('active', p.dataset.min === ''));
+    refreshSubcatDropdown();
+    applyFilters();
+  });
+
+  document.getElementById('btnExportCsv').addEventListener('click', exportFilteredCsv);
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    if (state.tab === 'compliance') renderComplianceTab();
+    else renderCharts();
+  });
+
+  document.getElementById('btnCompMissing').addEventListener('click', () => { state.compMode = 'missing'; renderComplianceTab(); });
+  document.getElementById('btnCompSubmitted').addEventListener('click', () => { state.compMode = 'submitted'; renderComplianceTab(); });
+  document.getElementById('btnCompUpdated').addEventListener('click', () => { state.compMode = 'updated'; renderComplianceTab(); });
+  document.getElementById('compGroupSelect').addEventListener('change', e => { state.compGroup = e.target.value; renderComplianceTab(); });
+  document.getElementById('compSearch').addEventListener('input', renderComplianceTab);
+  document.getElementById('btnCompClearGroup').addEventListener('click', () => { state.compGroup = ''; document.getElementById('compGroupSelect').value = ''; renderComplianceTab(); });
+  document.getElementById('btnExportMissingCsv').addEventListener('click', exportComplianceCsv);
+
+  document.getElementById('orgSearch').addEventListener('input', renderOrgsTab);
+  document.getElementById('orgGroupFilter').addEventListener('change', renderOrgsTab);
+  document.getElementById('orgStatusFilter').addEventListener('change', renderOrgsTab);
+  document.getElementById('pinSearch').addEventListener('input', renderPinsTab);
+  document.getElementById('btnPinModeEforms').addEventListener('click', () => { state.pinMode = 'eforms'; renderPinsTab(); });
+  document.getElementById('btnPinModeOrg').addEventListener('click', () => { state.pinMode = 'org'; renderPinsTab(); });
+
+  document.getElementById('mcSearch').addEventListener('input', () => { state.mcPage = 1; renderMcTab(); });
+  document.getElementById('mcRosterOnly').addEventListener('change', e => {
+    state.mcRosterOnly = e.target.checked;
+    document.getElementById('lblMcRosterOnly').classList.toggle('active', state.mcRosterOnly);
+    state.mcPage = 1;
+    renderMcTab();
+  });
+  document.querySelectorAll('#mcThemePills .q-pill').forEach(p => p.addEventListener('click', () => {
+    state.mcTheme = p.dataset.mctheme;
+    document.querySelectorAll('#mcThemePills .q-pill').forEach(b => b.classList.toggle('active', b === p));
+    state.mcPage = 1;
+    renderMcTab();
+  }));
+  document.getElementById('btnMcPrev').addEventListener('click', () => { if (state.mcPage > 1) { state.mcPage--; renderMcTab(); } });
+  document.getElementById('btnMcNext').addEventListener('click', () => { state.mcPage++; renderMcTab(); });
+
+  // Changelog / Weekly Change Digest modal
+  function openChangelogModal() {
+    const entries = CHANGELOG.entries || [];
+    const lastChk = CHANGELOG.last_checked_at || D.meta.fetched_at || '';
+    document.getElementById('clMeta').textContent =
+      `Последна проверка на ЦАИС ЕОП: ${fmtIsoDateBg(lastChk)} ${lastChk.slice(11, 16) ? lastChk.slice(11, 16) + ' UTC' : ''} • Записани ревизии: ${entries.length}`;
+
+    const body = document.getElementById('clBody');
+    if (!entries.length) {
+      body.innerHTML = '<div style="color:var(--text-muted);padding:16px 0;">Все още няма записана история на промените.</div>';
+    } else {
+      body.innerHTML = entries.map(e => {
+        const isBase = e.type === 'baseline';
+        const badge = isBase
+          ? '<span class="badge b-slate">Начална база</span>'
+          : '<span class="badge b-green">Седмична актуализация</span>';
+
+        const newOrgsHtml = (e.newly_submitted_orgs || []).length ? `
+          <div class="cl-sec">
+            <div class="cl-sec-title">🆕 Новоподали 2027 план-график (${e.newly_submitted_orgs.length})</div>
+            <ul class="cl-list">
+              ${e.newly_submitted_orgs.map(o => `<li class="cl-item">
+                <span><a class="cl-org-link" data-clorg="${o.organization_id}">${esc(o.short_name)}</a> <span class="td-sub">(${esc(o.group_label)})</span></span>
+                <span class="num" style="white-space:nowrap;font-weight:700;">${fmtInt(o.item_count)} бр. • ${fmtEurShort(o.total_eur)}</span>
+              </li>`).join('')}
+            </ul>
+          </div>` : '';
+
+        const updOrgsHtml = (e.updated_orgs || []).length ? `
+          <div class="cl-sec">
+            <div class="cl-sec-title">🔄 Актуализирани планове (${e.updated_orgs.length})</div>
+            <ul class="cl-list">
+              ${e.updated_orgs.slice(0, 20).map(o => {
+                const vStr = o.prev_version !== o.new_version ? `v${o.prev_version}→v${o.new_version}` : `v${o.new_version}`;
+                const dItems = o.delta_items ? `${o.delta_items > 0 ? '+' : ''}${o.delta_items} бр.` : '';
+                const dEur = Math.abs(o.delta_eur) >= 1 ? `${o.delta_eur > 0 ? '+' : ''}${fmtEurShort(o.delta_eur)}` : '';
+                return `<li class="cl-item">
+                  <span><a class="cl-org-link" data-clorg="${o.organization_id}">${esc(o.short_name)}</a> <span class="badge b-amber">${vStr}</span></span>
+                  <span class="num" style="white-space:nowrap;color:${o.delta_eur >= 0 ? 'var(--green)' : 'var(--rose)'};font-weight:600;">${[dItems, dEur].filter(Boolean).join(' • ') || 'обновен'}</span>
+                </li>`;
+              }).join('')}
+            </ul>
+          </div>` : '';
+
+        const majorHtml = (e.new_major_items || []).length ? `
+          <div class="cl-sec">
+            <div class="cl-sec-title">⭐ Нови големи поръчки ≥ 250 хил. € (${e.new_major_items.length})</div>
+            <ul class="cl-list">
+              ${e.new_major_items.slice(0, 12).map(it => `<li class="cl-item">
+                <span><strong>${esc(it.org_short)}</strong>: ${esc(it.name)}</span>
+                <span class="num" style="white-space:nowrap;font-weight:700;color:var(--accent);">${fmtEurShort(it.eur)}</span>
+              </li>`).join('')}
+            </ul>
+          </div>` : '';
+
+        return `<div class="cl-entry">
+          <div class="cl-head">
+            <span class="cl-date num">${fmtIsoDateBg(e.date)}</span>
+            ${badge}
+          </div>
+          <div style="font-size:13px;font-weight:600;">${esc(e.summary)}</div>
+          ${newOrgsHtml}${updOrgsHtml}${majorHtml}
+        </div>`;
+      }).join('');
+
+      body.querySelectorAll('.cl-org-link[data-clorg]').forEach(a => a.addEventListener('click', () => {
+        const oid = Number(a.dataset.clorg);
+        const idx = ORGS.findIndex(o => o.organization_id === oid);
+        if (idx >= 0) {
+          document.getElementById('changelogModal').classList.remove('open');
+          state.orgIdx = String(idx);
+          document.getElementById('fOrg').value = state.orgIdx;
+          switchTab('overview');
+        }
+      }));
+    }
+    document.getElementById('changelogModal').classList.add('open');
+  }
+
+  document.getElementById('openChangelogLink').addEventListener('click', openChangelogModal);
+  document.getElementById('footerChangelogLink').addEventListener('click', openChangelogModal);
+  document.getElementById('clClose').addEventListener('click', () => document.getElementById('changelogModal').classList.remove('open'));
+  document.getElementById('changelogModal').addEventListener('click', e => { if (e.target.id === 'changelogModal') e.target.classList.remove('open'); });
+
+  // Modal close
+  document.getElementById('mClose').addEventListener('click', () => document.getElementById('detailModal').classList.remove('open'));
+  document.getElementById('detailModal').addEventListener('click', e => { if (e.target.id === 'detailModal') e.target.classList.remove('open'); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.getElementById('detailModal').classList.remove('open');
+      document.getElementById('changelogModal').classList.remove('open');
+    }
+  });
+
+  // Column sort click
+  document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
+    const s = th.dataset.sort;
+    state.sort = (state.sort === s && s.endsWith('_desc')) ? s.replace('_desc', '_asc') : (state.sort === s && s.endsWith('_asc')) ? s.replace('_asc', '_desc') : s;
+    document.getElementById('fSort').value = state.sort;
+    applyFilters();
+  }));
+
+  // Initial render
+  refreshSubcatDropdown();
+  applyFilters();
+})();
+</script>
+</body>
+</html>

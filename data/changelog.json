@@ -1,0 +1,19 @@
+{
+  "last_checked_at": "2026-12-21T09:09:14.767502Z",
+  "entries": [
+    {
+      "date": "2026-12-21",
+      "captured_at": "2026-12-21T09:09:14.767502Z",
+      "type": "baseline",
+      "summary": "Първоначална база: 509/541 организации, 33,516 поръчки, 15.10 млрд. €",
+      "delta_orgs_published": 509,
+      "delta_items": 33516,
+      "delta_eur": 15100673168.65,
+      "delta_eforms_pins": 119,
+      "delta_market_consultations": 1021,
+      "newly_submitted_orgs": [],
+      "updated_orgs": [],
+      "new_major_items": []
+    }
+  ]
+}
