@@ -521,7 +521,7 @@
     <div id="chartsArea"></div>
 
     <!-- Main Procurements Table -->
-    <div class="card">
+    <div class="card" id="procTableCard">
       <div class="card-head">
         <div>
           <h3 class="card-title" id="tableTitle">Списък на планираните поръчки за 2027 г.</h3>
@@ -1074,7 +1074,13 @@
     });
     syncControlsFromState();
     applyFilters();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      const card = document.getElementById('procTableCard');
+      if (!card) return;
+      const topbarH = (document.querySelector('.topbar') || {}).offsetHeight || 110;
+      const y = card.getBoundingClientRect().top + window.scrollY - topbarH - 12;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+    });
   }
 
   function renderActiveFiltersBar() {
@@ -1732,7 +1738,8 @@
     const start = (state.page - 1) * state.pageSize;
     const slice = filteredRows.slice(start, start + state.pageSize);
 
-    document.getElementById('tableTitle').textContent = `Планирани поръчки за 2027 г. (${fmtInt(total)} резултата)`;
+    const buyerSuffix = state.orgIdx !== '' ? ` — ${ORGS[Number(state.orgIdx)].short_name}` : '';
+    document.getElementById('tableTitle').textContent = `Планирани поръчки за 2027 г.${buyerSuffix} (${fmtInt(total)} резултата)`;
     const tbody = document.getElementById('procTbody');
 
     if (!slice.length) {
