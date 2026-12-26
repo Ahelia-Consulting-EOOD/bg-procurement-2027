@@ -263,6 +263,13 @@
   .td-title { font-weight: 600; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .td-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
   .td-eur { font-weight: 700; text-align: right; white-space: nowrap; }
+  .buyer-link {
+    font-weight: 700; color: var(--text); cursor: pointer; display: inline-block; max-width: 220px;
+    text-decoration: none; border-bottom: 1px dashed rgba(148,163,184,0.35); transition: color .12s, border-color .12s;
+  }
+  .buyer-link:hover { color: var(--accent); border-bottom-color: var(--accent); text-decoration: none; }
+  .subcat-card.eng-card { border-left: 3px solid var(--amber); }
+  .subcat-card.pure-card { border-left: 3px solid var(--purple); }
 
   /* Badges */
   .badge {
@@ -396,7 +403,7 @@
       <button class="nav-tab active" data-tab="overview">📊 Общ преглед <span class="nav-pill num" id="pillOverview">0</span></button>
       <button class="nav-tab" data-tab="it">💻 ИТ и дигитализация <span class="nav-pill num" id="pillIt">0</span></button>
       <button class="nav-tab" data-tab="green">🌿 Зелено строителство <span class="nav-pill num" id="pillGreen">0</span></button>
-      <button class="nav-tab" data-tab="design">📐 Проектиране и архитектура <span class="nav-pill num" id="pillDesign">0</span></button>
+      <button class="nav-tab" data-tab="design">📐 Проектиране и инженеринг <span class="nav-pill num" id="pillDesign">0</span></button>
       <button class="nav-tab" data-tab="zzki">🛡️ ЗЗКИ и сигурност <span class="nav-pill num" id="pillZzki">0</span></button>
       <button class="nav-tab" data-tab="compliance">📋 Отчетност (чл. 230а) <span class="nav-pill num" id="pillCompliance">0</span></button>
       <button class="nav-tab" data-tab="orgs">🏛️ Организации и Excel файлове <span class="nav-pill num" id="pillOrgs">0</span></button>
@@ -518,7 +525,7 @@
       <div class="card-head">
         <div>
           <h3 class="card-title" id="tableTitle">Списък на планираните поръчки за 2027 г.</h3>
-          <div class="card-sub" id="tableSubtitle">Кликнете върху ред за пълни детайли, CPV разшифровка и линкове</div>
+          <div class="card-sub" id="tableSubtitle">Кликнете върху името на възложителя за всички негови поръчки, или върху предмета за пълни детайли</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <label style="font-size:12px;color:var(--text-muted);">Сортиране:</label>
@@ -832,7 +839,7 @@
   // 0:orgIdx, 1:name, 2:extra, 3:catIdx, 4:subcatIdx, 5:ctypeIdx, 6:cpvCode, 7:cpvName, 8:cpvDivIdx,
   // 9:eur, 10:procIdx, 11:pgrpIdx, 12:fundIdx, 13:secured(0/1/2), 14:procDate, 15:ctrDate, 16:durText,
   // 17:durMonths, 18:flags, 19:greenTagsStr, 20:zzkiReasonsStr, 21:tagsStr, 22:orderNo, 23:relTenderUrl
-  const FLAG_IT = 1, FLAG_GREEN = 2, FLAG_DESIGN = 4, FLAG_ZZKI_DIRECT = 8, FLAG_ZZKI_ORG = 16, FLAG_DIRECT_AWARD = 32;
+  const FLAG_IT = 1, FLAG_GREEN = 2, FLAG_DESIGN = 4, FLAG_ZZKI_DIRECT = 8, FLAG_ZZKI_ORG = 16, FLAG_DIRECT_AWARD = 32, FLAG_ENG_DB = 64;
 
   // Precompute lowercase search string per row for instant filtering
   const SEARCH_INDEX = ROWS.map(r => {
@@ -861,6 +868,7 @@
     pageSize: 50,
     page: 1,
     zzkiMode: 'all', // 'direct' | 'all'
+    designMode: 'all', // 'all' | 'pure' | 'engineering'
     greenTagFilter: '',
     pinMode: 'eforms', // 'eforms' | 'org'
     mcTheme: '',
@@ -910,7 +918,7 @@
   document.getElementById('pillOverview').textContent = fmtInt(ROWS.length);
   document.getElementById('pillIt').textContent = fmtInt(ROWS.filter(r => r[18] & FLAG_IT).length);
   document.getElementById('pillGreen').textContent = fmtInt(ROWS.filter(r => r[18] & FLAG_GREEN).length);
-  document.getElementById('pillDesign').textContent = fmtInt(ROWS.filter(r => r[18] & FLAG_DESIGN).length);
+  document.getElementById('pillDesign').textContent = fmtInt(ROWS.filter(r => r[18] & (FLAG_DESIGN | FLAG_ENG_DB)).length);
   document.getElementById('pillZzki').textContent = fmtInt(ROWS.filter(r => r[18] & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG)).length);
   const missingCountTotal = ORGS.filter(o => !o.has_2027_plan).length;
   document.getElementById('pillCompliance').textContent = `${ORGS.length - missingCountTotal}/${ORGS.length}`;
@@ -947,7 +955,7 @@
     ROWS.forEach(r => {
       if (state.tab === 'it' && !(r[18] & FLAG_IT)) return;
       if (state.tab === 'green' && !(r[18] & FLAG_GREEN)) return;
-      if (state.tab === 'design' && !(r[18] & FLAG_DESIGN)) return;
+      if (state.tab === 'design' && !(r[18] & (FLAG_DESIGN | FLAG_ENG_DB))) return;
       if (catFilter !== null && r[3] !== catFilter) return;
       allowed.add(r[4]);
     });
@@ -987,7 +995,7 @@
   }
 
   // Navigation / Drill-down History Stack (step back 1 level at a time)
-  const HISTORY_KEYS = ['tab','search','group','orgIdx','catIdx','subcatIdx','cpvDivIdx','ctypeIdx','pgrpIdx','fund','quarter','minEur','maxEur','hideDirect','dur','zzkiMode','greenTagFilter'];
+  const HISTORY_KEYS = ['tab','search','group','orgIdx','catIdx','subcatIdx','cpvDivIdx','ctypeIdx','pgrpIdx','fund','quarter','minEur','maxEur','hideDirect','dur','zzkiMode','designMode','greenTagFilter'];
   const historyStack = [];
   let lastSnapshot = null;
 
@@ -1044,6 +1052,31 @@
     applyFilters(true);
   }
 
+  function focusBuyer(orgIdx) {
+    Object.assign(state, {
+      tab: 'overview',
+      search: '',
+      group: '',
+      orgIdx: String(orgIdx),
+      catIdx: '',
+      subcatIdx: '',
+      cpvDivIdx: '',
+      ctypeIdx: '',
+      pgrpIdx: '',
+      fund: '',
+      quarter: '',
+      minEur: '',
+      maxEur: '',
+      hideDirect: false,
+      dur: '',
+      greenTagFilter: '',
+      designMode: 'all',
+    });
+    syncControlsFromState();
+    applyFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function renderActiveFiltersBar() {
     const bar = document.getElementById('activeFiltersBar');
     const isProcTab = !['compliance', 'orgs', 'pins', 'mc'].includes(state.tab);
@@ -1055,6 +1088,10 @@
     if (state.orgIdx !== '') chips.push({ label: `Възложител: ${ORGS[Number(state.orgIdx)].short_name}`, clear: () => { state.orgIdx = ''; } });
     if (state.catIdx !== '') chips.push({ label: `Категория: ${DICTS.cats[Number(state.catIdx)]}`, clear: () => { state.catIdx = ''; state.subcatIdx = ''; } });
     if (state.subcatIdx !== '') chips.push({ label: `Подкатегория: ${DICTS.subcats[Number(state.subcatIdx)]}`, clear: () => { state.subcatIdx = ''; } });
+    if (state.tab === 'design' && state.designMode !== 'all') {
+      const dmLbl = state.designMode === 'pure' ? 'Само проектиране и надзор (без СМР)' : 'Само Инженеринг (П+С)';
+      chips.push({ label: `Обхват: ${dmLbl}`, clear: () => { state.designMode = 'all'; } });
+    }
     if (state.greenTagFilter) chips.push({ label: `Зелено: ${state.greenTagFilter}`, clear: () => { state.greenTagFilter = ''; } });
     if (state.cpvDivIdx !== '') chips.push({ label: `CPV: ${DICTS.cpv_divs[Number(state.cpvDivIdx)].slice(0, 32)}`, clear: () => { state.cpvDivIdx = ''; } });
     if (state.ctypeIdx !== '') chips.push({ label: `Обект: ${DICTS.ctypes[Number(state.ctypeIdx)]}`, clear: () => { state.ctypeIdx = ''; } });
@@ -1106,7 +1143,15 @@
       // Tab scope
       if (state.tab === 'it' && !(f & FLAG_IT)) continue;
       if (state.tab === 'green' && !(f & FLAG_GREEN)) continue;
-      if (state.tab === 'design' && !(f & FLAG_DESIGN)) continue;
+      if (state.tab === 'design') {
+        if (state.designMode === 'pure') {
+          if (!(f & FLAG_DESIGN)) continue;
+        } else if (state.designMode === 'engineering') {
+          if (!(f & FLAG_ENG_DB)) continue;
+        } else {
+          if (!(f & (FLAG_DESIGN | FLAG_ENG_DB))) continue;
+        }
+      }
       if (state.tab === 'zzki') {
         if (state.zzkiMode === 'direct') {
           if (!(f & FLAG_ZZKI_DIRECT)) continue;
@@ -1386,25 +1431,36 @@
     }
 
     if (state.tab === 'design') {
-      const base = ROWS.filter(r => r[18] & FLAG_DESIGN);
+      const baseAll = ROWS.filter(r => r[18] & (FLAG_DESIGN | FLAG_ENG_DB));
+      const pureCnt = ROWS.filter(r => r[18] & FLAG_DESIGN).length;
+      const engCnt = ROWS.filter(r => r[18] & FLAG_ENG_DB).length;
       const map = new Map();
-      base.forEach(r => {
+      baseAll.forEach(r => {
         const k = r[4];
-        const cur = map.get(k) || { idx: k, name: DICTS.subcats[k], cnt: 0, eur: 0 };
-        cur.cnt++; cur.eur += r[9]; map.set(k, cur);
+        const isEng = !!(r[18] & FLAG_ENG_DB);
+        const cur = map.get(k) || { idx: k, name: DICTS.subcats[k], cnt: 0, eur: 0, isEng };
+        cur.cnt++; cur.eur += r[9];
+        if (isEng) cur.isEng = true;
+        map.set(k, cur);
       });
-      const list = [...map.values()].sort((a, b) => b.eur - a.eur);
+      const list = [...map.values()].sort((a, b) => (a.isEng - b.isEng) || (b.eur - a.eur));
       box.innerHTML = `
         <div class="banner design">
           <div>
-            <h2>📐 Фокус: Проектиране, архитектура и строителен надзор</h2>
-            <p>Разграничени са архитектурното и сградно проектиране, инфраструктурното и пътно проектиране (АМ, пътища, жп, ВиК, ПУП) и консултантските услуги по ЗУТ / строителен надзор.</p>
+            <h2>📐 Фокус: Само проектиране и надзор vs. Инженеринг (проектиране + строителство)</h2>
+            <p>Изрично са разделени <strong>чистите проектантски и надзорни услуги</strong> (архитектурно, пътно/инфраструктурно проектиране, авторски и строителен надзор по ЗУТ — в лилаво) от <strong>Инженеринг (проектиране + строителство / СМР)</strong> (в кехлибарено), за да не се смесват бюджетите на проектантите с комбинираните строителни договори.</p>
           </div>
-          ${state.subcatIdx !== '' ? `<button class="btn btn-sm" id="btnClearSubcatD">Покажи всички</button>` : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="q-pill ${state.designMode === 'all' ? 'active' : ''}" id="btnDesignAll">Всички (${fmtInt(baseAll.length)})</button>
+            <button class="q-pill ${state.designMode === 'pure' ? 'active' : ''}" id="btnDesignPure">📐 Само проектиране и надзор (${fmtInt(pureCnt)})</button>
+            <button class="q-pill ${state.designMode === 'engineering' ? 'active' : ''}" id="btnDesignEng">🏗️ Инженеринг П+С (${fmtInt(engCnt)})</button>
+            ${state.subcatIdx !== '' ? `<button class="btn btn-sm" id="btnClearSubcatD">Изчисти подкатегория</button>` : ''}
+          </div>
         </div>
         <div class="subcat-grid">
           ${list.map(x => `
-            <div class="subcat-card ${String(x.idx) === state.subcatIdx ? 'active' : ''}" data-subcat="${x.idx}">
+            <div class="subcat-card ${x.isEng ? 'eng-card' : 'pure-card'} ${String(x.idx) === state.subcatIdx ? 'active' : ''}" data-subcat="${x.idx}">
+              <div style="margin-bottom:4px;">${x.isEng ? '<span class="badge b-amber">Инженеринг (П+С)</span>' : '<span class="badge b-purple">Само проектиране / ЗУТ</span>'}</div>
               <div class="subcat-name">${esc(x.name)}</div>
               <div class="subcat-meta">
                 <span>${fmtInt(x.cnt)} поръчки</span>
@@ -1412,8 +1468,12 @@
               </div>
             </div>`).join('')}
         </div>`;
+      document.getElementById('btnDesignAll').addEventListener('click', () => { state.designMode = 'all'; state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
+      document.getElementById('btnDesignPure').addEventListener('click', () => { state.designMode = 'pure'; state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
+      document.getElementById('btnDesignEng').addEventListener('click', () => { state.designMode = 'engineering'; state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
       box.querySelectorAll('.subcat-card').forEach(el => el.addEventListener('click', () => {
         const v = el.dataset.subcat;
+        state.designMode = 'all';
         state.subcatIdx = (state.subcatIdx === v) ? '' : v;
         document.getElementById('fSubcat').value = state.subcatIdx;
         applyFilters();
@@ -1511,7 +1571,7 @@
     let firstTitle = 'По бизнес категория (EUR без ДДС)';
     let firstData = [];
     if (state.tab === 'it' || state.tab === 'design') {
-      firstTitle = state.tab === 'it' ? 'ИТ бюджет по подкатегория (EUR)' : 'Проектиране по подкатегория (EUR)';
+      firstTitle = state.tab === 'it' ? 'ИТ бюджет по подкатегория (EUR)' : 'Проектиране vs. Инженеринг по подкатегория (EUR)';
       firstData = agg(r => DICTS.subcats[r[4]]).sort((a, b) => b.eur - a.eur);
     } else if (state.tab === 'green') {
       firstTitle = 'Зелено строителство по направление (EUR)';
@@ -1615,7 +1675,12 @@
         const lbl = firstData[elems[0].index].key;
         if (state.tab === 'it' || state.tab === 'design') {
           const idx = DICTS.subcats.indexOf(lbl);
-          if (idx >= 0) { state.subcatIdx = String(idx); document.getElementById('fSubcat').value = state.subcatIdx; applyFilters(); }
+          if (idx >= 0) {
+            if (state.tab === 'design') state.designMode = 'all';
+            state.subcatIdx = String(idx);
+            document.getElementById('fSubcat').value = state.subcatIdx;
+            applyFilters();
+          }
         } else if (state.tab === 'green') {
           state.greenTagFilter = (state.greenTagFilter === lbl) ? '' : lbl; applyFilters();
         } else {
@@ -1679,18 +1744,19 @@
         const badges = [];
         if (f & FLAG_IT) badges.push('<span class="badge b-blue">ИТ</span>');
         if (f & FLAG_GREEN) badges.push('<span class="badge b-green">Зелено</span>');
-        if (f & FLAG_DESIGN) badges.push('<span class="badge b-purple">Проектиране</span>');
+        if (f & FLAG_DESIGN) badges.push('<span class="badge b-purple">Само проектиране</span>');
+        if (f & FLAG_ENG_DB) badges.push('<span class="badge b-amber">Инженеринг (П+С)</span>');
         if (f & FLAG_ZZKI_DIRECT) badges.push('<span class="badge b-rose">ЗЗКИ</span>');
         else if (f & FLAG_ZZKI_ORG) badges.push('<span class="badge b-amber">Сигурност</span>');
         if (r[21]) {
           r[21].split('|').slice(0, 3).forEach(t => {
-            if (!t.includes('ЗЗКИ')) badges.push(`<span class="badge b-slate">${esc(t)}</span>`);
+            if (!t.includes('ЗЗКИ') && !t.includes('Инженеринг')) badges.push(`<span class="badge b-slate">${esc(t)}</span>`);
           });
         }
         const xlsxHref = makeXlsxHref(o.local_xlsx_path);
         return `<tr data-row="${start + idx}">
           <td>
-            <div style="font-weight:700;max-width:220px;">${esc(o.short_name)}</div>
+            <div><a class="buyer-link" data-buyer-idx="${r[0]}" title="Покажи всички поръчки на ${esc(o.short_name)} (${fmtInt(o.item_count)} бр.)">${esc(o.short_name)}</a></div>
             <div class="td-sub">${esc(o.group_label)}</div>
           </td>
           <td class="td-name">
@@ -1723,6 +1789,14 @@
       }).join('');
     }
 
+    tbody.querySelectorAll('.buyer-link[data-buyer-idx]').forEach(a => {
+      a.addEventListener('click', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        focusBuyer(Number(a.dataset.buyerIdx));
+      });
+    });
+
     tbody.querySelectorAll('tr[data-row]').forEach(tr => {
       tr.addEventListener('click', () => openModal(filteredRows[Number(tr.dataset.row)]));
     });
@@ -1743,7 +1817,8 @@
     badges.push(`<span class="badge b-slate">№ ${r[22]} • ${esc(DICTS.ctypes[r[5]])}</span>`);
     if (f & FLAG_IT) badges.push('<span class="badge b-blue">💻 ИТ и дигитализация</span>');
     if (f & FLAG_GREEN) badges.push('<span class="badge b-green">🌿 Устойчиво / Зелено строителство</span>');
-    if (f & FLAG_DESIGN) badges.push('<span class="badge b-purple">📐 Проектиране и архитектура</span>');
+    if (f & FLAG_DESIGN) badges.push('<span class="badge b-purple">📐 Само проектиране / Надзор</span>');
+    if (f & FLAG_ENG_DB) badges.push('<span class="badge b-amber">🏗️ Инженеринг (проектиране + строителство)</span>');
     if (f & FLAG_ZZKI_DIRECT) badges.push(`<span class="badge b-rose">🛡️ ЗЗКИ: ${esc(r[20])}</span>`);
     else if (f & FLAG_ZZKI_ORG) badges.push('<span class="badge b-amber">🛡️ Структура по сигурността</span>');
 
@@ -1752,7 +1827,7 @@
     document.getElementById('mExtra').innerHTML = r[2] ? `<strong>Допълнителна информация / Забележка:</strong> ${esc(r[2])}` : '';
 
     document.getElementById('mGrid').innerHTML = `
-      <div class="detail-item"><div class="dl">Възложител</div><div class="dv">${esc(o.official_name)} (ЕИК: ${esc(o.eik)})</div></div>
+      <div class="detail-item"><div class="dl">Възложител</div><div class="dv"><a class="buyer-link" id="mBuyerLink" style="max-width:none;" title="Покажи всички поръчки на този възложител">${esc(o.official_name)}</a> <span style="font-weight:500;color:var(--text-muted);">(ЕИК: ${esc(o.eik)})</span></div></div>
       <div class="detail-item"><div class="dl">Прогнозна стойност (EUR без ДДС)</div><div class="dv num" style="font-size:17px;color:var(--accent);">${fmtEurFull(r[9])}</div></div>
       <div class="detail-item"><div class="dl">Семантична категория / Подкатегория</div><div class="dv">${esc(DICTS.cats[r[3]])} → ${esc(DICTS.subcats[r[4]])}</div></div>
       <div class="detail-item"><div class="dl">Официален CPV код и описание</div><div class="dv"><code>${esc(r[6] || '—')}</code> — ${esc(r[7] || '—')} <br><span style="font-size:11.5px;color:var(--text-muted);">Раздел: ${esc(DICTS.cpv_divs[r[8]])}</span></div></div>
@@ -1769,10 +1844,19 @@
 
     const xlsxHref = makeXlsxHref(o.local_xlsx_path);
     document.getElementById('mActions').innerHTML = `
+      <button class="btn" id="mBtnAllBuyer">🏛️ Всички поръчки на възложителя (${fmtInt(o.item_count)})</button>
       <a class="btn btn-primary" href="${esc(o.buyer_url)}" target="_blank" rel="noopener">Отвори Профил на купувача в ЦАИС ЕОП ↗</a>
       ${r[23] ? `<a class="btn" href="${esc(r[23])}" target="_blank" rel="noopener">Отвори обявената поръчка ↗</a>` : ''}
       ${xlsxHref ? `<a class="btn" href="${esc(xlsxHref)}" download>⬇ Свали оригинален Excel (.xlsx)</a>` : ''}
     `;
+    const jumpBuyer = () => {
+      document.getElementById('detailModal').classList.remove('open');
+      focusBuyer(r[0]);
+    };
+    const mbl = document.getElementById('mBuyerLink');
+    if (mbl) mbl.addEventListener('click', e => { e.preventDefault(); jumpBuyer(); });
+    const mba = document.getElementById('mBtnAllBuyer');
+    if (mba) mba.addEventListener('click', jumpBuyer);
     document.getElementById('detailModal').classList.add('open');
   }
 
@@ -2221,6 +2305,7 @@
     state.tab = tab;
     state.subcatIdx = '';
     state.greenTagFilter = '';
+    state.designMode = 'all';
     document.getElementById('fSubcat').value = '';
     document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     refreshSubcatDropdown();
@@ -2229,7 +2314,7 @@
 
   // Export filtered slice to UTF-8 BOM CSV
   function exportFilteredCsv() {
-    const cols = ['Възложител','Група','ЕИК','Предмет','Доп.информация','Категория','Подкатегория','Обект','CPV код','CPV описание','Стойност EUR без ДДС','Ред за възлагане','Финансиране','Осигурено','Дата обявяване','Дата договор','Срок','Зелено','ЗЗКИ','ЦАИС ЕОП','Локален Excel'];
+    const cols = ['Възложител','Група','ЕИК','Предмет','Доп.информация','Категория','Подкатегория','Инженеринг (П+С)','Обект','CPV код','CPV описание','Стойност EUR без ДДС','Ред за възлагане','Финансиране','Осигурено','Дата обявяване','Дата договор','Срок','Зелено','ЗЗКИ','ЦАИС ЕОП','Локален Excel'];
     const escCsv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const lines = [cols.map(escCsv).join(',')];
     filteredRows.forEach(r => {
@@ -2237,6 +2322,7 @@
       const f = r[18];
       lines.push([
         o.short_name, o.group_label, o.eik, r[1], r[2], DICTS.cats[r[3]], DICTS.subcats[r[4]],
+        (f & FLAG_ENG_DB) ? 'Да' : '',
         DICTS.ctypes[r[5]], r[6], r[7], r[9], DICTS.procs[r[10]], DICTS.funds[r[12]],
         r[13] === 1 ? 'Да' : (r[13] === 0 ? 'Не' : ''), r[14], r[15], r[16],
         (f & FLAG_GREEN) ? r[19] : '', (f & FLAG_ZZKI_DIRECT) ? r[20] : ((f & FLAG_ZZKI_ORG) ? 'Структура сигурност' : ''),
@@ -2300,7 +2386,7 @@
   });
 
   document.getElementById('btnResetAll').addEventListener('click', () => {
-    Object.assign(state, { search:'', group:'', orgIdx:'', catIdx:'', subcatIdx:'', cpvDivIdx:'', ctypeIdx:'', pgrpIdx:'', fund:'', quarter:'', minEur:'', maxEur:'', hideDirect:false, dur:'', greenTagFilter:'' });
+    Object.assign(state, { search:'', group:'', orgIdx:'', catIdx:'', subcatIdx:'', cpvDivIdx:'', ctypeIdx:'', pgrpIdx:'', fund:'', quarter:'', minEur:'', maxEur:'', hideDirect:false, dur:'', greenTagFilter:'', designMode:'all' });
     ['fSearch','fGroup','fOrg','fCat','fSubcat','fCpvDiv','fCtype','fPgrp','fFund','fQuarter','fMinEur','fMaxEur','fDur'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('fHideDirect').checked = false;
     document.getElementById('lblHideDirect').classList.remove('active');

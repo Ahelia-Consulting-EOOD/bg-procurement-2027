@@ -1,1 +1,1 @@
-feat(data): initial 2027 baseline (509/541 orgs, 33516 items)
+chore(data): weekly sync 2026-12-26 (no changes)

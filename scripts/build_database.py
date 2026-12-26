@@ -187,11 +187,21 @@ IT_TELECOM_RX = rx(r"телекомуникац|далекосъобщителн
 IT_CLOUD_DATA_RX = rx(r"облачн\w*\s+(?:услуг|инфраструктур|решени|платформ|ресурс)|\bcloud\b|хостинг|колокац|colocation|дейта\s*център|дата\s*център|data\s*center|център\s+за\s+данни|изкуствен\s+интелект|\bai\b|машинно\s+обучение|анализ\s+на\s+данни|business\s+intelligence|\bbi\b|големи\s+данни|big\s+data|географск\w*\s+информационн|\bгис\b|\bgis\b|дигитализац\w*|цифровизац\w*|системн\w*\s+интеграц|ит\s+консултац|ит\s+одит|одит\s+на\s+(?:информационн|ит|мрежов)|интероперабилност|оперативна\s+съвместимост|електронно\s+управление")
 IT_HW_RX = rx(r"компютърн\w*\s+(?:техник|оборудван|конфигурац|перифери|компонент|систем)|преносим\w*\s+компют|настолн\w*\s+компют|персонал\w*\s+компют|лаптоп|работн\w*\s+станц|сървър\w*|сторидж|storage|дисков\w*\s+масив|мрежов\w*\s+съхранен|\bмонитор(?:и|а|ът)?\b|таблет\w*|принтер\w*|скенер\w*\s+(?:за\s+документ|офис|а4|а3|баркод)|мултифункционалн\w*\s+устройств|копирн\w*\s+машин|тонер|консуматив\w*\s+за\s+(?:принтер|копир|печат|офис\s+техник)|хард\s*уер|хардуер|\bups\b|непрекъсваем\w*\s+захранван|интерактив\w*\s+диспле|проектор\w*|инфокиоск|киоск|пос\s*терминал|платеж\w*\s+терминал|баркод|rfid|ит\s+(?:оборудван|техник|инфраструктур|актив)|периферн\w*\s+устройств|интелигентн\w*\s+(?:транспортн|трафик)\w*\s+(?:систем|портал)")
 
-# 3. Design & Architecture (Проектиране)
-DESIGN_BLDG_RX = rx(r"архитектурн\w*\s+проект|инвестицион\w*\s+проект\w*[^.,;]{0,80}(?:сград|болниц|училищ|детск|административ|жилищ|обществен|спортн|зала|театър|музей|читалищ|дом|помещен|покрив|фасад|саниран|енергийн\w*\s+ефективност)|проектиран\w*[^.,;]{0,70}(?:сград|болниц|клиник|училищ|детск|административ|обществен|спортн|зала|покрив|фасад|саниран|интериор|обновяван\w*\s+на\s+сград|реконструкц\w*\s+на\s+сград|ремонт\s+на\s+сград)|обследван\w*\s+за\s+енергийн\w*\s+ефективност|енергийн\w*\s+обследван|техническ\w*\s+паспорт\w*\s+(?:на\s+)?сград|архитектурн\w*\s+заснеман|конкурс\s+за\s+проект|авторски\s+надзор[^.,;]{0,50}сград")
-DESIGN_INFRA_RX = rx(r"(?:инвестицион\w*\s+проект|идеен\s+проект|техническ\w*\s+проект|работ\w*\s+проект|проектиран\w*|прединвестицион\w*\s+проучван|предпроект\w*\s+проучван)[^.,;]{0,90}(?:път|магистрал|автомагистрал|улиц|булевард|кръстовищ|мост|виадукт|тунел|железопът|жп|метро|трамва|тролейбус|водопровод|канализац|вик|пречиствател|псов|язовир|диг|речн|пристанищ|летищ|газопровод|топлопровод|електропровод|подстанц|инфраструктур|парк|велоале|депо|осветлен|фотоволтаич|свлачищ|укрепван)|подробен\s+устройствен\s+план|\bпуп\b|парцелар\w*\s+план|общ\s+устройствен\s+план|\боуп\b|геодезическ\w*\s+(?:заснеман|проучван|услуг)|инженерно-?геоложк|хидрогеоложк|трасиране|кадастралн\w*\s+карт")
-DESIGN_SUPERVISION_RX = rx(r"строител\w*\s+надзор|оценка\s+на\s+съответствието|инвеститорски\s+контрол|консултант\w*\s+по\s+(?:чл\.\s*166|зут)|авторски\s+надзор|независим\s+строителен\s+надзор|\bfidic\b|инженер\s+по\s+фидик")
-DESIGN_GENERAL_RX = rx(r"инвестицион\w*\s+проект|техническ\w*\s+проект|работен\s+проект|идеен\s+проект|изготвяне\s+на\s+проект\w*|изработване\s+на\s+проект\w*|проектно-?проучвателн|проектантск\w*\s+услуг|проектиране\s+и\s+авторски\s+надзор|инженеринг\s*\(\s*проектиране")
+# 3. Design & Architecture (Само проектиране и надзор) vs Design-Build Engineering (Инженеринг П+С)
+DESIGN_BLDG_RX = rx(r"архитектурн\w*\s+проект|инвестицион\w*\s+проект\w*[^.;]{0,80}(?:сград|болниц|училищ|детск|административ|жилищ|обществен|спортн|зала|театър|музей|читалищ|дом|помещен|покрив|фасад|саниран|енергийн\w*\s+ефективност)|проектиран\w*[^.;]{0,70}(?:сград|болниц|клиник|училищ|детск|административ|обществен|спортн|зала|покрив|фасад|саниран|интериор|обновяван\w*\s+на\s+сград|реконструкц\w*\s+на\s+сград|ремонт\s+на\s+сград)|обследван\w*\s+за\s+енергийн\w*\s+ефективност|енергийн\w*\s+обследван|техническ\w*\s+паспорт\w*\s+(?:на\s+)?сград|архитектурн\w*\s+заснеман|конкурс\s+за\s+проект|авторски\s+надзор[^.;]{0,50}сград")
+DESIGN_INFRA_RX = rx(r"(?:инвестицион\w*\s+проект|идеен\s+проект|техническ\w*\s+проект|работ\w*\s+проект|проектиран\w*|прединвестицион\w*\s+проучван|предпроект\w*\s+проучван)[^.;]{0,95}(?:път|магистрал|автомагистрал|улиц|булевард|кръстовищ|мост|виадукт|тунел|железопът|жп|метро|трамва|тролейбус|водопровод|канализац|вик|пречиствател|псов|язовир|диг|речн|пристанищ|летищ|газопровод|топлопровод|електропровод|подстанц|инфраструктур|парк|велоале|депо|осветлен|фотоволтаич|свлачищ|укрепван|линейн\w*\s+обект|съоръжени)|подробен\s+устройствен\s+план|\bпуп\b|парцелар\w*\s+план|общ\s+устройствен\s+план|\боуп\b|геодезическ\w*\s+(?:заснеман|проучван|услуг)|инженерно-?геоложк|хидрогеоложк|трасиране|кадастралн\w*\s+карт")
+DESIGN_SUPERVISION_RX = rx(r"строител\w*\s+надзор|оценка\s+на\s+съответствието|инвеститорски\s+контрол|консултант\w*\s+по\s+(?:чл\.\s*166|зут)|независим\s+строителен\s+надзор|\bfidic\b|инженер\s+по\s+фидик")
+DESIGN_GENERAL_RX = rx(r"инвестицион\w*\s+проект|техническ\w*\s+проект|работен\s+проект|идеен\s+проект|изготвяне\s+на\s+проект\w*|изработване\s+на\s+проект\w*|проектно-?проучвателн|проектантск\w*\s+услуг|проектиране\s+и\s+авторски\s+надзор|авторски\s+надзор")
+ENGINEERING_DB_RX = rx(
+    r"\bинженеринг\b|"
+    r"проектиран\w*[^.;]{0,75}(?:строителств|смр|строително-?монтажн|изпълнение\s+на\s+смр|изграждан\w*\s+на\s+обект)|"
+    r"(?:изготвян\w*|изработван\w*)\s+на\s+(?:инвестицион\w*\s+|техническ\w*\s+|работ\w*\s+)?проект[^.;]{0,75}(?:строителств|смр|строително-?монтажн|изпълнение\s+на\s+смр)|"
+    r"(?:строителств|смр|изграждан\w*|реконструкц\w*)[^.;]{0,40}и\s+проектиран\w*"
+)
+ENGINEERING_SUP_EXCLUDE_RX = rx(
+    r"строител\w*\s+надзор|оценка\s+на\s+съответствието|инвеститорски\s+контрол|независим\s+строителен|"
+    r"консултант\w*\s+по\s+чл\.\s*166|инженер\s+по\s+фидик|\bfidic\b|тръжн\w*\s+документац|техническ\w*\s+спецификац\w*\s+за\s+възлагане"
+)
 
 # 4. Green / Sustainable Construction
 GREEN_PATTERNS = [
@@ -222,7 +232,6 @@ TAG_PATTERNS = [
     ("Рамково споразумение", rx(r"рамков\w*\s+споразумени")),
     ("Поддръжка / Сервиз", rx(r"поддръжк|поддържан|сервизн|извънгаранцион|абонаментн\w*\s+обслужван")),
     ("Аварийни / Неотложни", rx(r"аварийн|неотложн|спешн\w*\s+ремонт|свлачищ")),
-    ("Инженеринг (П+С)", rx(r"\bинженеринг\b|проектиране\s+и\s+(?:строителство|изпълнение|смр|реконструкция|изграждане)")),
     ("AI / Автоматизация", rx(r"изкуствен\s+интелект|\bai\b|машинно\s+обучени|роботизир|автоматизац")),
     ("Облак / Cloud", rx(r"облачн|\bcloud\b|хостинг|колокац")),
     ("ГИС / Картография", rx(r"\bгис\b|\bgis\b|географск\w*\s+информационн|картограф|ортофото|кадастър")),
@@ -233,7 +242,7 @@ TAG_PATTERNS = [
 
 
 def classify_item(name: str, extra: str, cpv_code: str, cpv_kw: str, contract_type: int, is_security_org: bool):
-    """Returns (category, subcategory, is_it, is_green_construction, green_tags, is_zzki, zzki_level, zzki_reasons, tags)."""
+    """Returns (category, subcategory, is_it, is_green_construction, green_tags, is_zzki, zzki_level, zzki_reasons, tags, is_engineering_db)."""
     full_text = f"{name or ''} {extra or ''}".strip()
     cpv = str(cpv_code or "").strip()
     cpv2 = cpv[:2] if len(cpv) >= 2 else ""
@@ -331,39 +340,51 @@ def classify_item(name: str, extra: str, cpv_code: str, cpv_kw: str, contract_ty
         else:
             subcategory = "Хардуер, сървъри и оборудване"
 
-    # B. Design & Architecture (Проектиране и инженеринг — user's explicit focus)
-    if category is None:
+    # Detect true Design-Build Engineering (Инженеринг — проектиране + строителство/СМР)
+    is_engineering_db = (
+        bool(ENGINEERING_DB_RX.search(full_text))
+        and not bool(ENGINEERING_SUP_EXCLUDE_RX.search(full_text))
+        and (
+            contract_type == 3
+            or cpv2 == "45"
+            or (bool(rx(r"\bинженеринг\b").search(full_text)) and not is_it)
+        )
+    )
+
+    # B. Pure Design, Architecture & Supervision (Само проектиране и надзор — БЕЗ строителство/инженеринг П+С)
+    if category is None and not is_engineering_db:
         is_design_cpv = (cpv2 == "71")
         bldg_d = bool(DESIGN_BLDG_RX.search(full_text))
         infra_d = bool(DESIGN_INFRA_RX.search(full_text))
         sup_d = bool(DESIGN_SUPERVISION_RX.search(full_text))
         gen_d = bool(DESIGN_GENERAL_RX.search(full_text))
 
-        # Note: if contract_type == 3 (Works) and says "инженеринг (проектиране и строителство)", keep under Construction unless pure design service (contract_type == 1 or CPV 71)
         if is_design_cpv or (contract_type != 3 and (bldg_d or infra_d or sup_d or gen_d)):
-            category = "Проектиране и инженеринг"
-            if sup_d and not (bldg_d or infra_d):
+            category = "Проектиране, архитектура и надзор"
+            if sup_d or cpv3 == "715":
                 subcategory = "Строителен надзор, оценка и консултации по ЗУТ"
-            elif infra_d or cpv4 in ("7132", "7135") and CONSTR_ROAD_RX.search(full_text):
-                subcategory = "Инфраструктурно и пътно проектиране"
+            elif infra_d or (cpv4 in ("7132", "7135") and CONSTR_ROAD_RX.search(full_text)):
+                subcategory = "Инфраструктурно и пътно проектиране (само проектиране)"
             elif bldg_d or cpv3 == "712":
-                subcategory = "Архитектурно и сградно проектиране"
+                subcategory = "Архитектурно и сградно проектиране (само проектиране)"
             elif cpv4 in ("7131", "7132", "7133", "7135"):
                 if CONSTR_BLDG_RX.search(full_text):
-                    subcategory = "Архитектурно и сградно проектиране"
+                    subcategory = "Архитектурно и сградно проектиране (само проектиране)"
                 else:
-                    subcategory = "Инфраструктурно и пътно проектиране"
+                    subcategory = "Инфраструктурно и пътно проектиране (само проектиране)"
             elif cpv3 == "715" or sup_d:
                 subcategory = "Строителен надзор, оценка и консултации по ЗУТ"
             elif cpv3 == "714":
-                subcategory = "Инфраструктурно и пътно проектиране"
+                subcategory = "Инфраструктурно и пътно проектиране (само проектиране)"
             else:
-                subcategory = "Инфраструктурно и пътно проектиране" if (CONSTR_ROAD_RX.search(full_text) or CONSTR_WATER_RX.search(full_text) or CONSTR_ENERGY_RX.search(full_text)) else "Архитектурно и сградно проектиране"
+                subcategory = "Инфраструктурно и пътно проектиране (само проектиране)" if (CONSTR_ROAD_RX.search(full_text) or CONSTR_WATER_RX.search(full_text) or CONSTR_ENERGY_RX.search(full_text)) else "Архитектурно и сградно проектиране (само проектиране)"
 
-    # C. Construction, Renovations & Infrastructure
-    if category is None and (contract_type == 3 or cpv2 == "45" or (cpv2 == "44" and CONSTR_BLDG_RX.search(full_text)) or CONSTR_BLDG_RX.search(full_text)):
+    # C. Construction, Renovations & Infrastructure (with dedicated Design-Build Engineering subcategory!)
+    if category is None and (is_engineering_db or contract_type == 3 or cpv2 == "45" or (cpv2 == "44" and CONSTR_BLDG_RX.search(full_text)) or CONSTR_BLDG_RX.search(full_text)):
         category = "Строителство, ремонти и инфраструктура"
-        if CONSTR_ENERGY_RX.search(full_text) or cpv.startswith("452314") or cpv.startswith("452322") or (cpv4 in ("4531", "4533") and not CONSTR_BLDG_RX.search(full_text)):
+        if is_engineering_db:
+            subcategory = "Инженеринг (проектиране + строителство)"
+        elif CONSTR_ENERGY_RX.search(full_text) or cpv.startswith("452314") or cpv.startswith("452322") or (cpv4 in ("4531", "4533") and not CONSTR_BLDG_RX.search(full_text)):
             subcategory = "Енергийна и газова инфраструктура"
         elif CONSTR_WATER_RX.search(full_text) or cpv4 in ("4524", "4525") or cpv.startswith("452313") or cpv.startswith("452321"):
             subcategory = "ВиК, хидротехническа и екоинфраструктура"
@@ -491,10 +512,12 @@ def classify_item(name: str, extra: str, cpv_code: str, cpv_kw: str, contract_ty
         for gt in green_tags:
             if gt not in tags:
                 tags.append(gt)
+    if is_engineering_db:
+        tags.append("Инженеринг (П+С)")
     if is_zzki and zzki_level == "direct":
         tags.append("ЗЗКИ / Класифицирана инф.")
 
-    return category, subcategory, is_it, is_green_construction, green_tags, is_zzki, zzki_level, zzki_reasons, tags
+    return category, subcategory, is_it, is_green_construction, green_tags, is_zzki, zzki_level, zzki_reasons, tags, is_engineering_db
 
 
 def duration_to_months(val, unit):
@@ -545,6 +568,8 @@ def main():
         org_green_count = 0
         org_design_eur = 0.0
         org_design_count = 0
+        org_eng_db_eur = 0.0
+        org_eng_db_count = 0
         org_zzki_direct_count = 0
         org_zzki_direct_eur = 0.0
 
@@ -601,7 +626,7 @@ def main():
                     dur_text = f"{dur_val} {dur_unit_bg}".strip() if dur_val else ""
                     dur_months = duration_to_months(dur_val, dur_unit)
 
-                    cat, subcat, is_it, is_green, green_tags, is_zzki, zzki_level, zzki_reasons, tags = classify_item(
+                    cat, subcat, is_it, is_green, green_tags, is_zzki, zzki_level, zzki_reasons, tags, is_engineering_db = classify_item(
                         name, extra, cpv_code, cpv_kw, contract_type, org["is_security_org"]
                     )
 
@@ -639,7 +664,8 @@ def main():
                         "is_it": is_it,
                         "is_green_construction": is_green,
                         "green_tags": green_tags,
-                        "is_design": (cat == "Проектиране и инженеринг"),
+                        "is_design": (cat == "Проектиране, архитектура и надзор"),
+                        "is_engineering_db": is_engineering_db,
                         "is_zzki": is_zzki,
                         "zzki_level": zzki_level,
                         "zzki_reasons": zzki_reasons,
@@ -671,9 +697,12 @@ def main():
                     if is_green:
                         org_green_count += 1
                         org_green_eur += val_eur
-                    if cat == "Проектиране и инженеринг":
+                    if cat == "Проектиране, архитектура и надзор":
                         org_design_count += 1
                         org_design_eur += val_eur
+                    if is_engineering_db:
+                        org_eng_db_count += 1
+                        org_eng_db_eur += val_eur
                     if zzki_level == "direct":
                         org_zzki_direct_count += 1
                         org_zzki_direct_eur += val_eur
@@ -690,7 +719,7 @@ def main():
                     p_val = float(p.get("EstimatedValue") or 0.0)
                     p_curr = p.get("Currency")
                     # Currency: 1=BGN (pre-2026) or EUR; CAIS EOP Currency enum: check value
-                    p_cat, p_sub, p_it, p_green, p_gtags, p_zzki, p_zlev, p_zreas, p_tags = classify_item(
+                    p_cat, p_sub, p_it, p_green, p_gtags, p_zzki, p_zlev, p_zreas, p_tags, p_eng_db = classify_item(
                         subj, "", p_cpv, "", p_ct, org["is_security_org"]
                     )
                     all_pins.append({
@@ -709,7 +738,8 @@ def main():
                         "subcategory": p_sub,
                         "is_it": p_it,
                         "is_green_construction": p_green,
-                        "is_design": (p_cat == "Проектиране и инженеринг"),
+                        "is_design": (p_cat == "Проектиране, архитектура и надзор"),
+                        "is_engineering_db": p_eng_db,
                         "is_zzki": p_zzki,
                         "zzki_level": p_zlev,
                         "buyer_url": org["buyer_url"],
@@ -736,6 +766,8 @@ def main():
             "green_eur": round(org_green_eur, 2),
             "design_count": org_design_count,
             "design_eur": round(org_design_eur, 2),
+            "engineering_db_count": org_eng_db_count,
+            "engineering_db_eur": round(org_eng_db_eur, 2),
             "zzki_direct_count": org_zzki_direct_count,
             "zzki_direct_eur": round(org_zzki_direct_eur, 2),
             "pins_2026_2027_count": org.get("pins_2026_2027_count", 0),
@@ -787,7 +819,7 @@ def main():
             ct = m.get("TypeOfContract") or 0
             spec = m.get("Specialty") or {}
             is_sec = bool(spec.get("IsSecurityAndDefense")) or bool(o_match and o_match["is_security_org"])
-            cat, subcat, is_it, is_green, green_tags, is_zzki, zzki_level, zzki_reasons, tags = classify_item(
+            cat, subcat, is_it, is_green, green_tags, is_zzki, zzki_level, zzki_reasons, tags, is_engineering_db = classify_item(
                 tname, tdesc, cpv, "", ct, is_sec
             )
             if spec.get("HasGreenCriteria") or m.get("IsEcoTender"):
@@ -817,7 +849,8 @@ def main():
                 "subcategory": subcat,
                 "is_it": is_it,
                 "is_green": is_green,
-                "is_design": (cat == "Проектиране и инженеринг"),
+                "is_design": (cat == "Проектиране, архитектура и надзор"),
+                "is_engineering_db": is_engineering_db,
                 "is_zzki": is_zzki,
                 "zzki_level": zzki_level,
                 "is_eu_funded": bool(spec.get("IsEUFunded")),
@@ -859,7 +892,7 @@ def main():
         "order_number", "name", "additional_info", "contract_type",
         "cpv_code", "cpv_name", "cpv_division", "cpv_division_name",
         "category", "subcategory", "is_it", "is_green_construction", "green_tags",
-        "is_design", "is_zzki", "zzki_level", "zzki_reasons", "tags",
+        "is_design", "is_engineering_db", "is_zzki", "zzki_level", "zzki_reasons", "tags",
         "estimated_value_eur", "funding_source", "secured_funding",
         "procedure_type", "procedure_group", "is_direct_award",
         "planned_procurement_date", "planned_contract_date", "planned_exec_start_date",
@@ -898,6 +931,8 @@ def main():
     total_green_cnt = 0
     total_design_eur = 0.0
     total_design_cnt = 0
+    total_eng_db_eur = 0.0
+    total_eng_db_cnt = 0
     total_zzki_direct_cnt = 0
     total_zzki_direct_eur = 0.0
     total_zzki_all_cnt = 0
@@ -918,6 +953,9 @@ def main():
             total_design_eur += v
             design_sub_stats[r["subcategory"]]["count"] += 1
             design_sub_stats[r["subcategory"]]["eur"] += v
+        if r["is_engineering_db"]:
+            total_eng_db_cnt += 1
+            total_eng_db_eur += v
         if r["is_green_construction"]:
             total_green_cnt += 1
             total_green_eur += v
@@ -945,6 +983,8 @@ def main():
         "green_eur": round(total_green_eur, 2),
         "design_count": total_design_cnt,
         "design_eur": round(total_design_eur, 2),
+        "engineering_db_count": total_eng_db_cnt,
+        "engineering_db_eur": round(total_eng_db_eur, 2),
         "zzki_direct_count": total_zzki_direct_cnt,
         "zzki_direct_eur": round(total_zzki_direct_eur, 2),
         "zzki_all_count": total_zzki_all_cnt,
@@ -976,7 +1016,7 @@ def main():
     # [0:orgIdx, 1:name, 2:extra, 3:catIdx, 4:subcatIdx, 5:ctypeIdx, 6:cpvCode, 7:cpvName, 8:cpvDivIdx,
     #  9:eur, 10:procIdx, 11:pgrpIdx, 12:fundIdx, 13:secured(0/1/2), 14:procDate, 15:ctrDate, 16:durText,
     #  17:durMonths, 18:flagsBitmask, 19:greenTagsStr, 20:zzkiReasonsStr, 21:tagsStr, 22:orderNo, 23:relTenderUrl]
-    # flagsBitmask: 1=is_it, 2=is_green, 4=is_design, 8=zzki_direct, 16=zzki_sec_org, 32=is_direct_award
+    # flagsBitmask: 1=is_it, 2=is_green, 4=is_design, 8=zzki_direct, 16=zzki_sec_org, 32=is_direct_award, 64=is_engineering_db
     compact_rows = []
     for r in all_items:
         flags = 0
@@ -986,6 +1026,7 @@ def main():
         if r["zzki_level"] == "direct": flags |= 8
         elif r["zzki_level"] == "security_org": flags |= 16
         if r["is_direct_award"]: flags |= 32
+        if r["is_engineering_db"]: flags |= 64
 
         sec = 1 if r["secured_funding"] is True else (0 if r["secured_funding"] is False else 2)
         cpvd_label = f"{r['cpv_division']} – {r['cpv_division_name']}" if r["cpv_division"] else "Без CPV"
@@ -1246,6 +1287,7 @@ def main():
     print(f"IT & Digital:       {summary['it_count']:,} items | {summary['it_eur']:,.2f} EUR")
     print(f"Green Construction: {summary['green_count']:,} items | {summary['green_eur']:,.2f} EUR")
     print(f"Design & Arch.:     {summary['design_count']:,} items | {summary['design_eur']:,.2f} EUR")
+    print(f"Engineering (D+B):  {summary['engineering_db_count']:,} items | {summary['engineering_db_eur']:,.2f} EUR")
     print(f"ZZKI Direct:        {summary['zzki_direct_count']:,} items | {summary['zzki_direct_eur']:,.2f} EUR")
     print(f"ZZKI + Sec. Orgs:   {summary['zzki_all_count']:,} items | {summary['zzki_all_eur']:,.2f} EUR")
     print(f"dashboard/data.js:  {os.path.getsize(js_path)/1024/1024:.2f} MB")
