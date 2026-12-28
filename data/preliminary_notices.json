@@ -1719,6 +1719,20 @@
   ],
   "eforms_pins_2026": [
     {
+      "tender_publication_id": 940736,
+      "tender_id": 627442,
+      "published_tender_id": 218863,
+      "special_number": "627442",
+      "buyer_name": "ТЕХНОЛОГИЧНА ПРОФЕСИОНАЛНА ГИМНАЗИЯ \"МАРИЯ КЮРИ\"",
+      "form_type_code": 43,
+      "form_type_label": "EF4 – eForm ОПИ (информационно, публичен)",
+      "is_defense_pin": false,
+      "publish_date": "2026-12-22",
+      "ted_number": "890587-2026",
+      "ted_url": "https://ted.europa.eu/udl?uri=TED:NOTICE:890587-2026:TEXT:BG:HTML",
+      "eop_url": "https://app.eop.bg/today/218863"
+    },
+    {
       "tender_publication_id": 939944,
       "tender_id": 627067,
       "published_tender_id": 218742,
@@ -1843,6 +1857,20 @@
       "ted_number": "885257-2026",
       "ted_url": "https://ted.europa.eu/udl?uri=TED:NOTICE:885257-2026:TEXT:BG:HTML",
       "eop_url": "https://app.eop.bg/today/218734"
+    },
+    {
+      "tender_publication_id": 939388,
+      "tender_id": 615127,
+      "published_tender_id": 219143,
+      "special_number": "615127",
+      "buyer_name": "Електроразпределителни мрежи Запад ЕАД",
+      "form_type_code": 53,
+      "form_type_label": "EF15 – eForm Квалификационна система (секторен)",
+      "is_defense_pin": false,
+      "publish_date": "2026-12-24",
+      "ted_number": "901054-2026",
+      "ted_url": "https://ted.europa.eu/udl?uri=TED:NOTICE:901054-2026:TEXT:BG:HTML",
+      "eop_url": "https://app.eop.bg/today/219143"
     },
     {
       "tender_publication_id": 939099,
