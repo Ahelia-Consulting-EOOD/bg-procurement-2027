@@ -104,6 +104,11 @@
     background: rgba(148,163,184,0.14); color: var(--text-muted); font-weight: 600;
   }
   .nav-tab.active .nav-pill { background: rgba(56,189,248,0.18); color: var(--accent); }
+  .nav-tab.is-empty { opacity: 0.45; }
+  .nav-tab.is-empty:hover { opacity: 0.8; }
+  .nav-sep {
+    width: 1px; background: var(--border-strong); margin: 8px 6px; flex-shrink: 0; align-self: stretch;
+  }
 
   /* Buttons */
   .btn {
@@ -213,8 +218,11 @@
   .charts-grid {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px;
   }
-  .charts-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 1100px) { .charts-grid, .charts-grid.three { grid-template-columns: 1fr; } }
+  .charts-grid.cols-1 { grid-template-columns: 1fr; }
+  .charts-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts-grid.cols-3, .charts-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .charts-grid > .card.span-full { grid-column: 1 / -1; }
+  @media (max-width: 1100px) { .charts-grid, .charts-grid.cols-2, .charts-grid.cols-3, .charts-grid.three { grid-template-columns: 1fr; } }
   .card {
     background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 16px 18px; box-shadow: var(--shadow);
@@ -405,6 +413,7 @@
       <button class="nav-tab" data-tab="green">🌿 Зелено строителство <span class="nav-pill num" id="pillGreen">0</span></button>
       <button class="nav-tab" data-tab="design">📐 Проектиране и инженеринг <span class="nav-pill num" id="pillDesign">0</span></button>
       <button class="nav-tab" data-tab="zzki">🛡️ ЗЗКИ и сигурност <span class="nav-pill num" id="pillZzki">0</span></button>
+      <span class="nav-sep" aria-hidden="true"></span>
       <button class="nav-tab" data-tab="compliance">📋 Отчетност (чл. 230а) <span class="nav-pill num" id="pillCompliance">0</span></button>
       <button class="nav-tab" data-tab="orgs">🏛️ Организации и Excel файлове <span class="nav-pill num" id="pillOrgs">0</span></button>
       <button class="nav-tab" data-tab="pins">📣 Обявления по чл. 23 (ОПИ/eForms) <span class="nav-pill num" id="pillPins">0</span></button>
@@ -879,6 +888,8 @@
   };
 
   let filteredRows = [];
+  let baseScopeRows = [];
+  let contextScopeRows = [];
   const charts = {};
 
   // Formatting helpers
@@ -1134,6 +1145,28 @@
     }));
   }
 
+  function updateDynamicTabPills() {
+    const ov = baseScopeRows.length;
+    let it = 0, gr = 0, des = 0, zzki = 0;
+    for (let i = 0; i < baseScopeRows.length; i++) {
+      const f = baseScopeRows[i][18];
+      if (f & FLAG_IT) it++;
+      if (f & FLAG_GREEN) gr++;
+      if (f & (FLAG_DESIGN | FLAG_ENG_DB)) des++;
+      if (f & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG)) zzki++;
+    }
+    const counts = { overview: ov, it, green: gr, design: des, zzki };
+    document.getElementById('pillOverview').textContent = fmtInt(ov);
+    document.getElementById('pillIt').textContent = fmtInt(it);
+    document.getElementById('pillGreen').textContent = fmtInt(gr);
+    document.getElementById('pillDesign').textContent = fmtInt(des);
+    document.getElementById('pillZzki').textContent = fmtInt(zzki);
+    Object.entries(counts).forEach(([t, c]) => {
+      const btn = document.querySelector(`.nav-tab[data-tab="${t}"]`);
+      if (btn) btn.classList.toggle('is-empty', c === 0 && state.tab !== t);
+    });
+  }
+
   function applyFilters(skipHistory = false) {
     recordHistory(skipHistory);
     const q = state.search.trim().toLowerCase();
@@ -1141,38 +1174,17 @@
     const minE = state.minEur !== '' ? Number(state.minEur) : null;
     const maxE = state.maxEur !== '' ? Number(state.maxEur) : null;
 
+    const baseOut = [];
+    const ctxOut = [];
     const out = [];
     for (let i = 0; i < ROWS.length; i++) {
       const r = ROWS[i];
       const f = r[18];
 
-      // Tab scope
-      if (state.tab === 'it' && !(f & FLAG_IT)) continue;
-      if (state.tab === 'green' && !(f & FLAG_GREEN)) continue;
-      if (state.tab === 'design') {
-        if (state.designMode === 'pure') {
-          if (!(f & FLAG_DESIGN)) continue;
-        } else if (state.designMode === 'engineering') {
-          if (!(f & FLAG_ENG_DB)) continue;
-        } else {
-          if (!(f & (FLAG_DESIGN | FLAG_ENG_DB))) continue;
-        }
-      }
-      if (state.tab === 'zzki') {
-        if (state.zzkiMode === 'direct') {
-          if (!(f & FLAG_ZZKI_DIRECT)) continue;
-        } else {
-          if (!(f & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG))) continue;
-        }
-      }
-
-      if (state.greenTagFilter && !r[19].includes(state.greenTagFilter)) continue;
-
+      // 1. Base selection filters (shared across thematic tabs so tab pills reflect active selection!)
       if (state.hideDirect && (f & FLAG_DIRECT_AWARD)) continue;
       if (state.group && ORGS[r[0]].group_label !== state.group) continue;
       if (state.orgIdx !== '' && r[0] !== Number(state.orgIdx)) continue;
-      if (state.catIdx !== '' && r[3] !== Number(state.catIdx)) continue;
-      if (state.subcatIdx !== '' && r[4] !== Number(state.subcatIdx)) continue;
       if (state.cpvDivIdx !== '' && r[8] !== Number(state.cpvDivIdx)) continue;
       if (state.ctypeIdx !== '' && r[5] !== Number(state.ctypeIdx)) continue;
       if (state.pgrpIdx !== '' && r[11] !== Number(state.pgrpIdx)) continue;
@@ -1195,6 +1207,36 @@
         }
         if (!ok) continue;
       }
+
+      baseOut.push(r);
+
+      // 2. Category filter (contextScopeRows keeps all subcategories visible for 1-click switching)
+      if (state.catIdx !== '' && r[3] !== Number(state.catIdx)) continue;
+      ctxOut.push(r);
+
+      // 3. Tab & subcategory / mode filters
+      if (state.tab === 'it' && !(f & FLAG_IT)) continue;
+      if (state.tab === 'green' && !(f & FLAG_GREEN)) continue;
+      if (state.tab === 'design') {
+        if (state.designMode === 'pure') {
+          if (!(f & FLAG_DESIGN)) continue;
+        } else if (state.designMode === 'engineering') {
+          if (!(f & FLAG_ENG_DB)) continue;
+        } else {
+          if (!(f & (FLAG_DESIGN | FLAG_ENG_DB))) continue;
+        }
+      }
+      if (state.tab === 'zzki') {
+        if (state.zzkiMode === 'direct') {
+          if (!(f & FLAG_ZZKI_DIRECT)) continue;
+        } else {
+          if (!(f & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG))) continue;
+        }
+      }
+
+      if (state.greenTagFilter && !r[19].includes(state.greenTagFilter)) continue;
+      if (state.subcatIdx !== '' && r[4] !== Number(state.subcatIdx)) continue;
+
       out.push(r);
     }
 
@@ -1206,8 +1248,11 @@
     else if (state.sort === 'dur_desc') out.sort((a, b) => (b[17] || -1) - (a[17] || -1));
     else if (state.sort === 'org_asc') out.sort((a, b) => ORGS[a[0]].short_name.localeCompare(ORGS[b[0]].short_name, 'bg'));
 
+    baseScopeRows = baseOut;
+    contextScopeRows = ctxOut;
     filteredRows = out;
     state.page = 1;
+    updateDynamicTabPills();
     renderAll();
   }
 
@@ -1361,7 +1406,7 @@
     if (state.tab === 'overview') { box.innerHTML = ''; return; }
 
     if (state.tab === 'it') {
-      const base = ROWS.filter(r => r[18] & FLAG_IT);
+      const base = contextScopeRows.filter(r => r[18] & FLAG_IT);
       const map = new Map();
       base.forEach(r => {
         const k = r[4];
@@ -1373,11 +1418,11 @@
         <div class="banner it">
           <div>
             <h2>💻 Фокус: Информационни технологии и дигитализация (2027)</h2>
-            <p>Детайлна семантична класификация в 7 ИТ подкатегории — софтуерна разработка, лицензи, поддръжка на ИС, хардуер, комуникации/мрежи, киберсигурност и облачни/консултантски услуги. Кликнете върху карта, за да филтрирате.</p>
+            <p>Детайлна семантична класификация в 7 ИТ подкатегории — софтуерна разработка, лицензи, поддръжка на ИС, хардуер, комуникации/мрежи, киберсигурност и облачни/консултантски услуги. Картите отразяват текущата селекция — кликнете върху карта, за да филтрирате.</p>
           </div>
           ${state.subcatIdx !== '' ? `<button class="btn btn-sm" id="btnClearSubcat">Покажи всички ИТ подкатегории</button>` : ''}
         </div>
-        <div class="subcat-grid">
+        ${list.length ? `<div class="subcat-grid">
           ${list.map(x => `
             <div class="subcat-card ${String(x.idx) === state.subcatIdx ? 'active' : ''}" data-subcat="${x.idx}">
               <div class="subcat-name">${esc(x.name)}</div>
@@ -1386,7 +1431,7 @@
                 <span class="subcat-eur num">${fmtEurShort(x.eur)}</span>
               </div>
             </div>`).join('')}
-        </div>`;
+        </div>` : ''}`;
       box.querySelectorAll('.subcat-card').forEach(el => el.addEventListener('click', () => {
         const v = el.dataset.subcat;
         state.subcatIdx = (state.subcatIdx === v) ? '' : v;
@@ -1399,7 +1444,7 @@
     }
 
     if (state.tab === 'green') {
-      const base = ROWS.filter(r => r[18] & FLAG_GREEN);
+      const base = contextScopeRows.filter(r => r[18] & FLAG_GREEN);
       const map = new Map();
       base.forEach(r => {
         (r[19] ? r[19].split('|') : []).forEach(gt => {
@@ -1412,11 +1457,11 @@
         <div class="banner green">
           <div>
             <h2>🌿 Фокус: Устойчиво и зелено строителство, енергийна ефективност и ВЕИ</h2>
-            <p>Поръчки за енергийна ефективност и саниране, фотоволтаици/термопомпи/ВЕИ, електромобилност и зарядна инфраструктура, пречиствателни станции, LED осветление и зелена градска инфраструктура.</p>
+            <p>Поръчки за енергийна ефективност и саниране, фотоволтаици/термопомпи/ВЕИ, електромобилност и зарядна инфраструктура, пречиствателни станции, LED осветление и зелена градска инфраструктура (спрямо текущата селекция).</p>
           </div>
           ${state.greenTagFilter ? `<button class="btn btn-sm" id="btnClearGreen">Покажи всички зелени направления</button>` : ''}
         </div>
-        <div class="subcat-grid">
+        ${list.length ? `<div class="subcat-grid">
           ${list.map(x => `
             <div class="subcat-card ${x.name === state.greenTagFilter ? 'active' : ''}" data-gtag="${esc(x.name)}">
               <div class="subcat-name">${esc(x.name)}</div>
@@ -1425,7 +1470,7 @@
                 <span class="subcat-eur num">${fmtEurShort(x.eur)}</span>
               </div>
             </div>`).join('')}
-        </div>`;
+        </div>` : ''}`;
       box.querySelectorAll('.subcat-card').forEach(el => el.addEventListener('click', () => {
         const v = el.dataset.gtag;
         state.greenTagFilter = (state.greenTagFilter === v) ? '' : v;
@@ -1437,9 +1482,9 @@
     }
 
     if (state.tab === 'design') {
-      const baseAll = ROWS.filter(r => r[18] & (FLAG_DESIGN | FLAG_ENG_DB));
-      const pureCnt = ROWS.filter(r => r[18] & FLAG_DESIGN).length;
-      const engCnt = ROWS.filter(r => r[18] & FLAG_ENG_DB).length;
+      const baseAll = contextScopeRows.filter(r => r[18] & (FLAG_DESIGN | FLAG_ENG_DB));
+      const pureCnt = contextScopeRows.filter(r => r[18] & FLAG_DESIGN).length;
+      const engCnt = contextScopeRows.filter(r => r[18] & FLAG_ENG_DB).length;
       const map = new Map();
       baseAll.forEach(r => {
         const k = r[4];
@@ -1454,7 +1499,7 @@
         <div class="banner design">
           <div>
             <h2>📐 Фокус: Само проектиране и надзор vs. Инженеринг (проектиране + строителство)</h2>
-            <p>Изрично са разделени <strong>чистите проектантски и надзорни услуги</strong> (архитектурно, пътно/инфраструктурно проектиране, авторски и строителен надзор по ЗУТ — в лилаво) от <strong>Инженеринг (проектиране + строителство / СМР)</strong> (в кехлибарено), за да не се смесват бюджетите на проектантите с комбинираните строителни договори.</p>
+            <p>Изрично са разделени <strong>чистите проектантски и надзорни услуги</strong> (архитектурно, пътно/инфраструктурно проектиране, авторски и строителен надзор по ЗУТ — в лилаво) от <strong>Инженеринг (проектиране + строителство / СМР)</strong> (в кехлибарено), изчислени спрямо текущата селекция.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <button class="q-pill ${state.designMode === 'all' ? 'active' : ''}" id="btnDesignAll">Всички (${fmtInt(baseAll.length)})</button>
@@ -1463,7 +1508,7 @@
             ${state.subcatIdx !== '' ? `<button class="btn btn-sm" id="btnClearSubcatD">Изчисти подкатегория</button>` : ''}
           </div>
         </div>
-        <div class="subcat-grid">
+        ${list.length ? `<div class="subcat-grid">
           ${list.map(x => `
             <div class="subcat-card ${x.isEng ? 'eng-card' : 'pure-card'} ${String(x.idx) === state.subcatIdx ? 'active' : ''}" data-subcat="${x.idx}">
               <div style="margin-bottom:4px;">${x.isEng ? '<span class="badge b-amber">Инженеринг (П+С)</span>' : '<span class="badge b-purple">Само проектиране / ЗУТ</span>'}</div>
@@ -1473,7 +1518,7 @@
                 <span class="subcat-eur num">${fmtEurShort(x.eur)}</span>
               </div>
             </div>`).join('')}
-        </div>`;
+        </div>` : ''}`;
       document.getElementById('btnDesignAll').addEventListener('click', () => { state.designMode = 'all'; state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
       document.getElementById('btnDesignPure').addEventListener('click', () => { state.designMode = 'pure'; state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
       document.getElementById('btnDesignEng').addEventListener('click', () => { state.designMode = 'engineering'; state.subcatIdx = ''; document.getElementById('fSubcat').value = ''; applyFilters(); });
@@ -1490,8 +1535,8 @@
     }
 
     if (state.tab === 'zzki') {
-      const directCnt = ROWS.filter(r => r[18] & FLAG_ZZKI_DIRECT).length;
-      const allCnt = ROWS.filter(r => r[18] & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG)).length;
+      const directCnt = contextScopeRows.filter(r => r[18] & FLAG_ZZKI_DIRECT).length;
+      const allCnt = contextScopeRows.filter(r => r[18] & (FLAG_ZZKI_DIRECT | FLAG_ZZKI_ORG)).length;
       box.innerHTML = `
         <div class="banner zzki">
           <div>
@@ -1499,8 +1544,8 @@
             <p>По чл. 230а ЗОП във връзка със ЗЗКИ възложителите оповестяват публично само некласифицираната информация за своите планове. Тук са отделени както поръчките с <strong>директни маркери за ЗЗКИ / НАТО / криптография / отбрана</strong>, така и всички планове на структурите по сигурността (МО, МВР, ДКИС-МВР, ДАНС, ДАР, ДАТО, Държавен резерв, ВМА).</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="q-pill ${state.zzkiMode === 'direct' ? 'active' : ''}" id="btnZzkiDirect">Само директно ЗЗКИ / Отбрана (${directCnt})</button>
-            <button class="q-pill ${state.zzkiMode === 'all' ? 'active' : ''}" id="btnZzkiAll">Всички в сектор Сигурност + ЗЗКИ (${allCnt})</button>
+            <button class="q-pill ${state.zzkiMode === 'direct' ? 'active' : ''}" id="btnZzkiDirect">Само директно ЗЗКИ / Отбрана (${fmtInt(directCnt)})</button>
+            <button class="q-pill ${state.zzkiMode === 'all' ? 'active' : ''}" id="btnZzkiAll">Всички в сектор Сигурност + ЗЗКИ (${fmtInt(allCnt)})</button>
           </div>
         </div>`;
       document.getElementById('btnZzkiDirect').addEventListener('click', () => { state.zzkiMode = 'direct'; applyFilters(); });
@@ -1561,6 +1606,10 @@
   function renderCharts() {
     destroyCharts();
     const area = document.getElementById('chartsArea');
+    if (!filteredRows.length) {
+      area.innerHTML = '';
+      return;
+    }
 
     // Aggregate helper
     const agg = (keyFn) => {
@@ -1573,13 +1622,16 @@
       return [...m.values()];
     };
 
-    // 1. Primary breakdown (Category on overview; Subcategory on IT/Design; Green tags on Green; Org/Cat on ZZKI)
+    // 1. Primary breakdown (auto-drills down to subcategories if only 1 category is present!)
     let firstTitle = 'По бизнес категория (EUR без ДДС)';
+    let firstMode = 'cat'; // 'cat' | 'subcat' | 'green'
     let firstData = [];
     if (state.tab === 'it' || state.tab === 'design') {
+      firstMode = 'subcat';
       firstTitle = state.tab === 'it' ? 'ИТ бюджет по подкатегория (EUR)' : 'Проектиране vs. Инженеринг по подкатегория (EUR)';
       firstData = agg(r => DICTS.subcats[r[4]]).sort((a, b) => b.eur - a.eur);
     } else if (state.tab === 'green') {
+      firstMode = 'green';
       firstTitle = 'Зелено строителство по направление (EUR)';
       const gm = new Map();
       filteredRows.forEach(r => (r[19] ? r[19].split('|') : ['Други']).forEach(gt => {
@@ -1588,7 +1640,16 @@
       }));
       firstData = [...gm.values()].sort((a, b) => b.eur - a.eur);
     } else {
-      firstData = agg(r => DICTS.cats[r[3]]).sort((a, b) => b.eur - a.eur);
+      const byCat = agg(r => DICTS.cats[r[3]]).sort((a, b) => b.eur - a.eur);
+      if (state.catIdx !== '' || byCat.length <= 1) {
+        firstMode = 'subcat';
+        const catLbl = byCat.length === 1 ? byCat[0].key : (state.catIdx !== '' ? DICTS.cats[Number(state.catIdx)] : '');
+        firstTitle = catLbl ? `По подкатегория — ${catLbl} (EUR)` : 'По подкатегория (EUR без ДДС)';
+        firstData = agg(r => DICTS.subcats[r[4]]).sort((a, b) => b.eur - a.eur);
+      } else {
+        firstMode = 'cat';
+        firstData = byCat;
+      }
     }
 
     // 2. Top 12 Organizations
@@ -1598,9 +1659,10 @@
     const months = ['2026-12','2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'];
     const mEur = Object.fromEntries(months.map(m => [m, 0]));
     const mCnt = Object.fromEntries(months.map(m => [m, 0]));
+    let hasTimeline = false;
     filteredRows.forEach(r => {
       const ym = (r[14] || '').slice(0, 7);
-      if (ym in mEur) { mEur[ym] += r[9]; mCnt[ym]++; }
+      if (ym in mEur) { mEur[ym] += r[9]; mCnt[ym]++; hasTimeline = true; }
     });
 
     // 4. By Org Group
@@ -1623,112 +1685,162 @@
     const byPgrp = agg(r => DICTS.pgrps[r[11]]).sort((a, b) => b.eur - a.eur);
     const byCtype = agg(r => DICTS.ctypes[r[5]]).sort((a, b) => b.eur - a.eur);
 
-    area.innerHTML = `
-      <div class="charts-grid">
-        <div class="card">
+    // Dynamic bar-box height so 2-5 bar charts stay crisp instead of huge empty boxes
+    const hBoxStyle = n => {
+      const h = Math.max(220, Math.min(430, n * 34 + 68));
+      return `style="height:${h}px;"`;
+    };
+
+    // Build only meaningful charts (hide single-row/single-slice charts to eliminate visual clutter!)
+    const bigCards = [];
+    if (firstData.length > 1) {
+      bigCards.push({
+        id: 'chMain',
+        html: `<div class="card">
           <div class="card-head">
             <h3 class="card-title">${esc(firstTitle)}</h3>
             <span class="card-sub">Кликнете на лента за филтриране</span>
           </div>
-          <div class="chart-box tall"><canvas id="chMain"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-head">
-            <h3 class="card-title">Топ 12 възложители по прогнозен бюджет (EUR)</h3>
-            <span class="card-sub">Текуща извадка</span>
-          </div>
-          <div class="chart-box tall"><canvas id="chOrgs"></canvas></div>
-        </div>
-      </div>
+          <div class="chart-box" ${hBoxStyle(firstData.length)}><canvas id="chMain"></canvas></div>
+        </div>`,
+        init: () => makeBarChart('chMain', firstData.map(x => x.key), firstData.map(x => x.eur), {
+          horizontal: true, counts: firstData.map(x => x.cnt),
+          onClick: (evt, elems) => {
+            if (!elems.length) return;
+            const lbl = firstData[elems[0].index].key;
+            if (firstMode === 'subcat') {
+              const idx = DICTS.subcats.indexOf(lbl);
+              if (idx >= 0) {
+                if (state.tab === 'design') state.designMode = 'all';
+                state.subcatIdx = String(idx);
+                document.getElementById('fSubcat').value = state.subcatIdx;
+                applyFilters();
+              }
+            } else if (firstMode === 'green') {
+              state.greenTagFilter = (state.greenTagFilter === lbl) ? '' : lbl; applyFilters();
+            } else {
+              const idx = DICTS.cats.indexOf(lbl);
+              if (idx >= 0) { state.catIdx = String(idx); document.getElementById('fCat').value = state.catIdx; refreshSubcatDropdown(); applyFilters(); }
+            }
+          }
+        })
+      });
+    }
 
-      <div class="charts-grid">
-        <div class="card">
+    if (topOrgs.length > 1) {
+      bigCards.push({
+        id: 'chOrgs',
+        html: `<div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Топ ${topOrgs.length} възложители по прогнозен бюджет (EUR)</h3>
+            <span class="card-sub">Кликнете за филтър по възложител</span>
+          </div>
+          <div class="chart-box" ${hBoxStyle(topOrgs.length)}><canvas id="chOrgs"></canvas></div>
+        </div>`,
+        init: () => makeBarChart('chOrgs', topOrgs.map(x => x.key.length > 36 ? x.key.slice(0, 35) + '…' : x.key), topOrgs.map(x => x.eur), {
+          horizontal: true, counts: topOrgs.map(x => x.cnt),
+          onClick: (evt, elems) => {
+            if (!elems.length) return;
+            const name = topOrgs[elems[0].index].key;
+            const idx = ORGS.findIndex(o => o.short_name === name);
+            if (idx >= 0) { state.orgIdx = String(idx); document.getElementById('fOrg').value = state.orgIdx; applyFilters(); }
+          }
+        })
+      });
+    }
+
+    if (hasTimeline) {
+      bigCards.push({
+        id: 'chTimeline',
+        html: `<div class="card">
           <div class="card-head">
             <h3 class="card-title">Времева линия по планиран месец на обявяване (2027)</h3>
             <span class="card-sub">Прогнозна стойност (EUR) и брой процедури</span>
           </div>
           <div class="chart-box"><canvas id="chTimeline"></canvas></div>
-        </div>
-        <div class="card">
+        </div>`,
+        init: () => makeBarChart('chTimeline', months.map(m => m.slice(2)), months.map(m => mEur[m]), {
+          horizontal: false, counts: months.map(m => mCnt[m]),
+          colors: months.map(m => m.startsWith('2026') ? '#94a3b8' : '#38bdf8'),
+        })
+      });
+    }
+
+    if (byGroup.length > 1) {
+      bigCards.push({
+        id: 'chGroup',
+        html: `<div class="card">
           <div class="card-head">
             <h3 class="card-title">Разпределение по група институции (EUR)</h3>
             <span class="card-sub">Министерства, агенции, общини, болници, предприятия</span>
           </div>
-          <div class="chart-box"><canvas id="chGroup"></canvas></div>
-        </div>
-      </div>
-
-      <div class="charts-grid three">
-        <div class="card">
-          <div class="card-head"><h3 class="card-title">По ценови диапазони (брой поръчки)</h3></div>
-          <div class="chart-box short"><canvas id="chBands"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3 class="card-title">По ред за възлагане (EUR)</h3></div>
-          <div class="chart-box short"><canvas id="chProc"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3 class="card-title">По обект (Строителство / Доставки / Услуги)</h3></div>
-          <div class="chart-box short"><canvas id="chCtype"></canvas></div>
-        </div>
-      </div>
-    `;
-
-    makeBarChart('chMain', firstData.map(x => x.key), firstData.map(x => x.eur), {
-      horizontal: true, counts: firstData.map(x => x.cnt),
-      onClick: (evt, elems) => {
-        if (!elems.length) return;
-        const lbl = firstData[elems[0].index].key;
-        if (state.tab === 'it' || state.tab === 'design') {
-          const idx = DICTS.subcats.indexOf(lbl);
-          if (idx >= 0) {
-            if (state.tab === 'design') state.designMode = 'all';
-            state.subcatIdx = String(idx);
-            document.getElementById('fSubcat').value = state.subcatIdx;
+          <div class="chart-box" ${hBoxStyle(byGroup.length)}><canvas id="chGroup"></canvas></div>
+        </div>`,
+        init: () => makeBarChart('chGroup', byGroup.map(x => x.key), byGroup.map(x => x.eur), {
+          horizontal: true, counts: byGroup.map(x => x.cnt),
+          onClick: (evt, elems) => {
+            if (!elems.length) return;
+            const g = byGroup[elems[0].index].key;
+            state.group = (state.group === g) ? '' : g;
+            document.getElementById('fGroup').value = state.group;
             applyFilters();
           }
-        } else if (state.tab === 'green') {
-          state.greenTagFilter = (state.greenTagFilter === lbl) ? '' : lbl; applyFilters();
-        } else {
-          const idx = DICTS.cats.indexOf(lbl);
-          if (idx >= 0) { state.catIdx = String(idx); document.getElementById('fCat').value = state.catIdx; refreshSubcatDropdown(); applyFilters(); }
-        }
-      }
-    });
+        })
+      });
+    }
 
-    makeBarChart('chOrgs', topOrgs.map(x => x.key.length > 36 ? x.key.slice(0, 35) + '…' : x.key), topOrgs.map(x => x.eur), {
-      horizontal: true, counts: topOrgs.map(x => x.cnt),
-      onClick: (evt, elems) => {
-        if (!elems.length) return;
-        const name = topOrgs[elems[0].index].key;
-        const idx = ORGS.findIndex(o => o.short_name === name);
-        if (idx >= 0) { state.orgIdx = String(idx); document.getElementById('fOrg').value = state.orgIdx; applyFilters(); }
-      }
-    });
+    const smallCards = [];
+    if (filteredRows.length > 1) {
+      smallCards.push({
+        id: 'chBands',
+        html: `<div class="card">
+          <div class="card-head"><h3 class="card-title">По ценови диапазони (брой поръчки)</h3></div>
+          <div class="chart-box short"><canvas id="chBands"></canvas></div>
+        </div>`,
+        init: () => makeBarChart('chBands', bands.map(b => b.label), bands.map(b => b.cnt), {
+          horizontal: false, isCount: true,
+          colors: ['#64748b', '#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#fb7185'],
+        })
+      });
+    }
+    if (byPgrp.length > 1) {
+      smallCards.push({
+        id: 'chProc',
+        html: `<div class="card">
+          <div class="card-head"><h3 class="card-title">По ред за възлагане (EUR)</h3></div>
+          <div class="chart-box short"><canvas id="chProc"></canvas></div>
+        </div>`,
+        init: () => makeDoughnut('chProc', byPgrp.map(x => x.key), byPgrp.map(x => x.eur), byPgrp.map(x => x.cnt))
+      });
+    }
+    if (byCtype.length > 1) {
+      smallCards.push({
+        id: 'chCtype',
+        html: `<div class="card">
+          <div class="card-head"><h3 class="card-title">По обект (Строителство / Доставки / Услуги)</h3></div>
+          <div class="chart-box short"><canvas id="chCtype"></canvas></div>
+        </div>`,
+        init: () => makeDoughnut('chCtype', byCtype.map(x => x.key), byCtype.map(x => x.eur), byCtype.map(x => x.cnt))
+      });
+    }
 
-    makeBarChart('chTimeline', months.map(m => m.slice(2)), months.map(m => mEur[m]), {
-      horizontal: false, counts: months.map(m => mCnt[m]),
-      colors: months.map(m => m.startsWith('2026') ? '#94a3b8' : '#38bdf8'),
-    });
+    // Balance odd trailing card cleanly so there are never empty half-row holes
+    let htmlOut = '';
+    if (bigCards.length) {
+      const renderedBig = bigCards.map((c, idx) =>
+        (bigCards.length % 2 === 1 && idx === bigCards.length - 1)
+          ? c.html.replace('<div class="card">', '<div class="card span-full">')
+          : c.html
+      ).join('');
+      htmlOut += `<div class="charts-grid cols-${bigCards.length === 1 ? 1 : 2}">${renderedBig}</div>`;
+    }
+    if (smallCards.length) {
+      htmlOut += `<div class="charts-grid cols-${smallCards.length}">${smallCards.map(c => c.html).join('')}</div>`;
+    }
+    area.innerHTML = htmlOut;
 
-    makeBarChart('chGroup', byGroup.map(x => x.key), byGroup.map(x => x.eur), {
-      horizontal: true, counts: byGroup.map(x => x.cnt),
-      onClick: (evt, elems) => {
-        if (!elems.length) return;
-        const g = byGroup[elems[0].index].key;
-        state.group = (state.group === g) ? '' : g;
-        document.getElementById('fGroup').value = state.group;
-        applyFilters();
-      }
-    });
-
-    makeBarChart('chBands', bands.map(b => b.label), bands.map(b => b.cnt), {
-      horizontal: false, isCount: true,
-      colors: ['#64748b', '#38bdf8', '#818cf8', '#34d399', '#fbbf24', '#fb7185'],
-    });
-
-    makeDoughnut('chProc', byPgrp.map(x => x.key), byPgrp.map(x => x.eur), byPgrp.map(x => x.cnt));
-    makeDoughnut('chCtype', byCtype.map(x => x.key), byCtype.map(x => x.eur), byCtype.map(x => x.cnt));
+    bigCards.forEach(c => c.init());
+    smallCards.forEach(c => c.init());
   }
 
   function renderTable() {
@@ -2310,6 +2422,10 @@
 
   function switchTab(tab) {
     state.tab = tab;
+    if (['overview', 'it', 'green', 'design', 'zzki'].includes(tab)) {
+      state.catIdx = '';
+      document.getElementById('fCat').value = '';
+    }
     state.subcatIdx = '';
     state.greenTagFilter = '';
     state.designMode = 'all';
